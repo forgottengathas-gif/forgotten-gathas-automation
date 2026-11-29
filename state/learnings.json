@@ -1,13 +1,12 @@
 {
-  "at": "2026-11-22T01:26:06.176Z",
-  "medViewsPerDay": 9.189218909778612,
+  "at": "2026-11-29T01:29:34.926Z",
+  "medViewsPerDay": 6.6763543202481825,
   "summary": [
-    "Prioritize high-stakes military defense and warrior heroics for maximum CTR and initial views (e.g., Rani Durgavati, Gurjara-Pratihara).",
-    "Fix opening hooks on high-CTR videos: Rani Durgavati drove 288 views but had the worst retention (12%), signaling early viewer drop-off.",
-    "Invest in spy, betrayals, and revolution narratives; Kakori achieved the highest retention (25.08%) and longest average watch time (330s).",
-    "Avoid dry scientific/architectural titles (e.g., Iron Pillar metallurgy) as they fail to generate clicks despite decent retention.",
-    "Title structure must include strong emotional triggers ('वीरांगना', 'अनकही गाथा') paired with action emojis.",
-    "Keep future titles under 60 characters to ensure full visibility on mobile screens.",
-    "Align the first 30 seconds of the script directly with the dramatic promise made in the thumbnail and title."
+    "Focus on high-stakes, well-known historical conflicts and battles (e.g., Alexander vs. Porus) which drive the highest view counts and subscriber conversions.",
+    "Use dramatic intrigue and mystery framing for freedom struggle stories; spy and codebreaker angles yield the highest retention rates (~28%).",
+    "Tighten the initial 30-second hook on warrior queen/biographical videos—they generate high clicks (nearly 300 views) but suffer from steep early drop-offs (<12% retention).",
+    "Maintain video lengths of 4 to 6 minutes; shorter videos (under 3 minutes) struggle across both view counts and audience watch duration.",
+    "Avoid hyper-niche regional history titles unless framed with a compelling, universal mystery question.",
+    "Utilize high-contrast question titles paired with action emojis (⚔️, 🛡️) to improve CTR."
   ]
 }
