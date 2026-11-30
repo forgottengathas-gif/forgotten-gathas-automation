@@ -1,72 +1,81 @@
 {
-  "at": "2026-11-29T01:33:58.184Z",
+  "at": "2026-11-30T13:40:08.604Z",
   "channels": [
-    "Gyanwood",
-    "AG FACT            ",
-    "The India Story",
-    "𝗨𝗻𝗸𝗻𝗼𝘄𝗻 𝗜𝘁𝗶𝗵𝗮𝗮𝘀",
-    "Flashback Frenzy"
+    "Bhakti Sadhna Bharat",
+    "India Doc",
+    "History Industry",
+    "Kahani Ka Safar",
+    "kwy true tale"
   ],
   "wants": [
     {
-      "topic": "Temple mysteries & hidden treasures (Indian)",
-      "evidence": "Gyanwood Badrinath (3.89x), The India Story Taragarh Fort (86.54x), Son Bhandar cave (10.05x), Padmanabhaswamy (6.24x) — all center on secret chambers, lost gold, unresolved archaeological questions",
+      "topic": "Freedom struggle climax — \"how India actually got independence\" narratives",
+      "evidence": "India Doc '200 साल की गुलामी का अंत — कैसे मिली भारत को AZADI || Part-2' hit 198× normal (2.3M views). Part-2 format signals audience returns for conclusion.",
       "strength": 10
     },
     {
-      "topic": "Spiritual figures with historical investigation angle",
-      "evidence": "Gyanwood Neem Karoli Baba 23.79x (4M views) — highest multiplier in dataset; Mahabharat historical evidence 3.44x. Audience treats saints/epics as historical puzzles, not just devotion",
-      "strength": 10
-    },
-    {
-      "topic": "Ancient Indian origins — 'first king', 'oldest civilization', 5000+ year claims",
-      "evidence": "Unknown Itihaas 'First king of India 5000 year mystery' 2.15x (1.1M views); AG FACT '10000 year old golden city' 49.65x. Deep appetite for antiquity one-upmanship",
+      "topic": "Modern Indian espionage & intelligence operations (RAW, IB, Ajit Doval)",
+      "evidence": "India Doc '3 Pakistani Spies... Ajit Doval || Raw Mastermind Operation' 64× normal (715K views). Same channel's Ajit Doval animation flopped (0.02×) — live-action investigative style wins.",
       "strength": 9
     },
     {
-      "topic": "Iconic monuments — 'truth never told' / 'what textbooks hide' framing",
-      "evidence": "Unknown Itihaas Taj Mahal '400 year truth never told' 1.93x (6M views); Gyanwood Badrinath 'ancient mysteries unsolved questions' 3.89x. Revisionist hook beats straight history",
+      "topic": "Underworld-state nexus: Dawood, D-Company, political figures (Bal Thackeray, etc.)",
+      "evidence": "India Doc 'Bal Thackeray Escape Dawood Ibrahim's Trap' 42× normal (374K views). Real names, specific incidents, 'secret plan' framing.",
       "strength": 9
     },
     {
-      "topic": "Gold/treasure/wealth as historical narrative driver",
-      "evidence": "AG FACT Tutankhamun gold coffin 128.46x; Padmanabhaswamy gold/diamonds 6.24x; Son Bhandar Bimbisara treasure 10.05x. Precious metals = click magnet across eras",
+      "topic": "Hidden/forgotten lineages & suppressed historical truths (Agni Vansh, lost dynasties)",
+      "evidence": "Kahani Ka Safar 'अग्निवंश... जिसे सदियों तक छिपाकर रखा गया' 81× normal (2.9M views). Title hooks: 'सच', 'छिपाकर रखा', 'आखिर क्यों नहीं जानने दिया'.",
+      "strength": 9
+    },
+    {
+      "topic": "Emotional sacrifice/martyrdom stories with generational impact",
+      "evidence": "Kahani Ka Safar 'बलिदान... पीढ़ियां गुजर गईं... रोंगटे खड़े कर देता है' 81× normal (1.3M views). Viewers crave visceral, legacy-bearing narratives.",
       "strength": 8
     },
     {
-      "topic": "Social history of everyday life (pre-modern weddings, customs, food)",
-      "evidence": "Unknown Itihaas 'Grandparents' era weddings, baratis staying days' 4.14x (6M views) — highest absolute views in dataset. Relatable, visual, nostalgia-rich",
-      "strength": 8
-    },
-    {
-      "topic": "Historical evidence for epics/scriptures (Mahabharat, Ramayan)",
-      "evidence": "Gyanwood 'Did Mahabharat really happen? Historical evidence' 3.44x. Viewers want archaeology/geology/astronomy cross-checks, not theology",
+      "topic": "Single-institution deep dives: Nalanda, universities, libraries, centres of learning",
+      "evidence": "kwy true tale 'नालंदा की पूरी कहानी - creation to destruction' 4× normal (2.1M views). Complete lifecycle arc outperforms broad civilisation surveys.",
       "strength": 7
+    },
+    {
+      "topic": "Comprehensive national timelines (9000 BC → present) as single mega-documentaries",
+      "evidence": "kwy true tale 'Complete history of India | 9000BC to 2026AD' 5× normal (3.7M views). Viewers binge long-form chronological sweeps.",
+      "strength": 7
+    },
+    {
+      "topic": "Ancient engineering mysteries (pyramids, agriculture origins) — but only with 'how' focus",
+      "evidence": "History Industry 'आदिमानव ने इतने बड़े-बड़े पिरामिड कैसे बनाए?' 6.9× normal (4.7M views) vs 'माया सभ्यता' 0.06×. Process > description.",
+      "strength": 6
     }
   ],
   "gaps": [
-    "Forgotten queens and women rulers — no top video centers a female protagonist",
-    "Regional/satrap kingdoms outside mainstream (Ahoms, Cheras, Gonds, Karkotas, Vijayanagara feudatories)",
-    "Maritime history — Indian Ocean trade, Chola navy, Gujarati merchants, no breakout video",
-    "History of science/tech in India (metallurgy, astronomy, medicine) without 'ancient aliens' framing",
-    "Partition/oral history from ground level — not high politics, but village-level stories",
-    "Tribal/forest kingdoms and their resistance (Bhils, Gonds, Santhals, Nagas) — absent from best lists"
+    "Part 3/4 continuations of high-performing series (India Doc Part-2 huge, no Part-3 visible)",
+    "Women spies/operatives in RAW/IB history — zero coverage in top performers",
+    "Northeast freedom fighters & post-1947 integration struggles",
+    "Naval history: Maratha navy, Chola naval expeditions, 1971 naval ops",
+    "Economic history: how specific communities (Banjaras, Chettiars, Marwaris) built trade networks",
+    "Scientific/technological history: metallurgy (Wootz steel), water management (stepwells, tanks), indigenous medicine systems",
+    "Partition-era oral history: train routes, refugee camps, rehabilitation — not just political narrative"
   ],
   "saturated": [
-    "\"Entire History of X Empire\" long-form compilations (Flashback Frenzy Maurya 0.49x, Byzantine 0.21x)",
-    "Foreign history without India link (Great Wall of China 0.04x, Roman Empire 1.0x baseline, Byzantine 0.21x)",
-    "Commodity histories without mystery/wealth hook (Potato 0.16x, Shilajit 0.27x)",
-    "Pandemic/disease history (1918 flu 0.03x, nuclear bunker psychology 0.16x)",
-    "Pure military campaign retellings without mystery/treasure angle (Alexander not conquering India 0x)",
-    "Generic 'unknown facts' listicles — AG FACT's weakest are exactly this format"
+    "East India Company origin story (0.02× normal)",
+    "Indus Valley Civilisation overviews (0.03× normal)",
+    "Human evolution / early man generic documentaries (0.17× normal)",
+    "Maya / generic foreign ancient civs (0.06× normal)",
+    "Fictionalised princess/folk tales passed as history (0.13–0.18× normal)",
+    "Animation-format serious history (Ajit Doval animation 0.02× vs live-action 64×)",
+    "Listicle compilations ('50 laws', '10 battles') — 0.02× normal",
+    "Festival/ritual date videos (only work for ritual channels, not history)"
   ],
   "title_patterns": [
-    "\"X का रहस्य: क्या सच में Y?\" (Mystery of X: Is Y really true?)",
-    "\"वो सच जो कभी नहीं बताया गया\" (The truth never told before)",
-    "\"इतिहास का सबसे बड़ा रहस्य\" (History's biggest mystery)",
-    "\"N साल पुराना... रहस्य/सबूत/खजाना\" (N-year-old mystery/evidence/treasure)",
-    "\"क्या X सच में हुआ था? ऐतिहासिक सबूत\" (Did X really happen? Historical evidence)",
-    "\"Z के खजाने का रहस्य! सोना, हीरे और बंद तहखाने\" (Z's treasure mystery! Gold, diamonds, sealed vaults)",
-    "\"दादा-दादी के जमाने में...\" (In grandparents' time... — social history nostalgia)"
+    "\"कैसे मिली भारत को AZADI\" / \"कैसे हुआ...\" (how X happened) — process focus",
+    "\"Part-2\" / \"Part-3\" explicit series numbering — signals depth",
+    "\"छिपाकर रखा गया\" / \"सच जिसे... नहीं बताया\" — suppressed truth hook",
+    "\"मास्टरमाइंड ऑपरेशन\" / \"सीक्रेट प्लान\" / \"ट्रैप\" — espionage thriller vocabulary",
+    "\"पूरी कहानी - creation to destruction\" — full lifecycle promise",
+    "\"रोंगटे खड़े कर देता है\" / \"भद्रा का साया\" — visceral emotional stakes",
+    "Namedrop specific people: Ajit Doval, Dawood Ibrahim, Bal Thackeray, Nalanda",
+    "\"9000BC to 2026AD\" — massive chronological scope in title"
   ]
 }
