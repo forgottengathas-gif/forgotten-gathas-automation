@@ -1,81 +1,58 @@
 {
-  "at": "2026-11-30T13:40:08.604Z",
+  "at": "2026-12-01T14:24:58.831Z",
   "channels": [
-    "Bhakti Sadhna Bharat",
-    "India Doc",
-    "History Industry",
-    "Kahani Ka Safar",
-    "kwy true tale"
+    "DARK DISOM",
+    "Story Plug Studio",
+    "DOCUMENTARY INDUSTRIES",
+    "Itihaas Ki Kahani 100",
+    "info ka godaam"
   ],
   "wants": [
     {
-      "topic": "Freedom struggle climax — \"how India actually got independence\" narratives",
-      "evidence": "India Doc '200 साल की गुलामी का अंत — कैसे मिली भारत को AZADI || Part-2' hit 198× normal (2.3M views). Part-2 format signals audience returns for conclusion.",
+      "topic": "Relatable daily life history: prices, winters, household habits from 50-100 years ago",
+      "evidence": "Story Plug's '1925 winter without razai' 4389x normal; Itihaas Ki Kahani's same topic 32433x normal; Itihaas Ki Kahani's '1970 mein 10 rupaye' 341x normal",
       "strength": 10
     },
     {
-      "topic": "Modern Indian espionage & intelligence operations (RAW, IB, Ajit Doval)",
-      "evidence": "India Doc '3 Pakistani Spies... Ajit Doval || Raw Mastermind Operation' 64× normal (715K views). Same channel's Ajit Doval animation flopped (0.02×) — live-action investigative style wins.",
+      "topic": "Tribal/regional freedom fighters forgotten by mainstream narratives",
+      "evidence": "DARK DISOM's Birsa Munda 1252x, Sidho-Kanho 525x, Tilka Manjhi 33x — all massively above channel median",
       "strength": 9
     },
     {
-      "topic": "Underworld-state nexus: Dawood, D-Company, political figures (Bal Thackeray, etc.)",
-      "evidence": "India Doc 'Bal Thackeray Escape Dawood Ibrahim's Trap' 42× normal (374K views). Real names, specific incidents, 'secret plan' framing.",
-      "strength": 9
-    },
-    {
-      "topic": "Hidden/forgotten lineages & suppressed historical truths (Agni Vansh, lost dynasties)",
-      "evidence": "Kahani Ka Safar 'अग्निवंश... जिसे सदियों तक छिपाकर रखा गया' 81× normal (2.9M views). Title hooks: 'सच', 'छिपाकर रखा', 'आखिर क्यों नहीं जानने दिया'.",
-      "strength": 9
-    },
-    {
-      "topic": "Emotional sacrifice/martyrdom stories with generational impact",
-      "evidence": "Kahani Ka Safar 'बलिदान... पीढ़ियां गुजर गईं... रोंगटे खड़े कर देता है' 81× normal (1.3M views). Viewers crave visceral, legacy-bearing narratives.",
+      "topic": "Origin stories of major Indian social systems (caste, philosophy, civilization)",
+      "evidence": "Doc Industries' Charvaka philosophy 89x, Caste system origin 18x; Itihaas Ki Kahani's Indus Valley 689x",
       "strength": 8
     },
     {
-      "topic": "Single-institution deep dives: Nalanda, universities, libraries, centres of learning",
-      "evidence": "kwy true tale 'नालंदा की पूरी कहानी - creation to destruction' 4× normal (2.1M views). Complete lifecycle arc outperforms broad civilisation surveys.",
-      "strength": 7
+      "topic": "Nostalgia-driven price/quantity comparisons (\"X rupaye mein kya milta tha\")",
+      "evidence": "Itihaas Ki Kahani's 1970 prices video 341x; Story Plug's winter survival 4389x — both tap \"how far money went\" curiosity",
+      "strength": 8
     },
     {
-      "topic": "Comprehensive national timelines (9000 BC → present) as single mega-documentaries",
-      "evidence": "kwy true tale 'Complete history of India | 9000BC to 2026AD' 5× normal (3.7M views). Viewers binge long-form chronological sweeps.",
+      "topic": "\"Untold/Complete\" framing on specific mysteries (Indus Valley collapse, Charvaka disappearance)",
+      "evidence": "Itihaas Ki Kahani's Indus Valley 'itni advanced fir kaise khatam' 689x; Doc Industries' Charvaka 'kaise khatam ho gaya' 89x",
       "strength": 7
-    },
-    {
-      "topic": "Ancient engineering mysteries (pyramids, agriculture origins) — but only with 'how' focus",
-      "evidence": "History Industry 'आदिमानव ने इतने बड़े-बड़े पिरामिड कैसे बनाए?' 6.9× normal (4.7M views) vs 'माया सभ्यता' 0.06×. Process > description.",
-      "strength": 6
     }
   ],
   "gaps": [
-    "Part 3/4 continuations of high-performing series (India Doc Part-2 huge, no Part-3 visible)",
-    "Women spies/operatives in RAW/IB history — zero coverage in top performers",
-    "Northeast freedom fighters & post-1947 integration struggles",
-    "Naval history: Maratha navy, Chola naval expeditions, 1971 naval ops",
-    "Economic history: how specific communities (Banjaras, Chettiars, Marwaris) built trade networks",
-    "Scientific/technological history: metallurgy (Wootz steel), water management (stepwells, tanks), indigenous medicine systems",
-    "Partition-era oral history: train routes, refugee camps, rehabilitation — not just political narrative"
+    "Daily life of specific eras: \"1857 ke baad gaon mein kaise chalta tha\", \"Partition ke time ration kaise milta tha\" — viewers ask for granular lived experience",
+    "Regional heroes beyond Birsa: comments on tribal videos request \"Alluri Sitarama Raju\", \"Rani Gaidinliu\", \"Veer Narayan Singh\" next",
+    "Women in freedom struggle: absent from all top performers; viewers ask \"Mahila swatantrata senani\" content",
+    "Pre-colonial economy/trade: how markets, guilds, hundi system worked — no competitor covers this well",
+    "Oral history/folk memory: viewers comment \"dadi-nani se suna tha\" — want verification of family stories"
   ],
   "saturated": [
-    "East India Company origin story (0.02× normal)",
-    "Indus Valley Civilisation overviews (0.03× normal)",
-    "Human evolution / early man generic documentaries (0.17× normal)",
-    "Maya / generic foreign ancient civs (0.06× normal)",
-    "Fictionalised princess/folk tales passed as history (0.13–0.18× normal)",
-    "Animation-format serious history (Ajit Doval animation 0.02× vs live-action 64×)",
-    "Listicle compilations ('50 laws', '10 battles') — 0.02× normal",
-    "Festival/ritual date videos (only work for ritual channels, not history)"
+    "Human evolution/primitive daily life (love stories, hunting, megafauna) — consistently 0.1-0.2x across channels",
+    "Generic \"Complete History of X Civilization\" without mystery angle — Egypt pyramids 11x but Indus Valley mystery 689x",
+    "Random foreign country travel/history (Syria, New Zealand, Libya) — 0.14-0.32x unless subcontinent-connected",
+    "Speculative \"forbidden secrets\" clickbait — China secrets 0.14x, dragonfly size 0.12x",
+    "Broad timeline sweeps (\"human evolution to language\") — 0.2x; audience wants specific, relatable slices"
   ],
   "title_patterns": [
-    "\"कैसे मिली भारत को AZADI\" / \"कैसे हुआ...\" (how X happened) — process focus",
-    "\"Part-2\" / \"Part-3\" explicit series numbering — signals depth",
-    "\"छिपाकर रखा गया\" / \"सच जिसे... नहीं बताया\" — suppressed truth hook",
-    "\"मास्टरमाइंड ऑपरेशन\" / \"सीक्रेट प्लान\" / \"ट्रैप\" — espionage thriller vocabulary",
-    "\"पूरी कहानी - creation to destruction\" — full lifecycle promise",
-    "\"रोंगटे खड़े कर देता है\" / \"भद्रा का साया\" — visceral emotional stakes",
-    "Namedrop specific people: Ajit Doval, Dawood Ibrahim, Bal Thackeray, Nalanda",
-    "\"9000BC to 2026AD\" — massive chronological scope in title"
+    "\"[Year] mein [relatable struggle] kaise [verb] the?\" — winter, prices, sleep, food",
+    "\"[Forgotten Hero]: [Epithet] | Full Video/Untold Story\" — tribal leaders, regional icons",
+    "\"[System/Philosophy] kaise khatam ho gaya?\" — Charvaka, Indus Valley, caste origin",
+    "\"[Year] mein [small amount] mein kya milta tha?\" — nostalgia price hooks",
+    "\"[Mystery] ka poora sach / Untold Story\" — specific mystery not broad overview"
   ]
 }
