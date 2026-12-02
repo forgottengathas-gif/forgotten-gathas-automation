@@ -1,58 +1,75 @@
 {
-  "at": "2026-12-01T14:24:58.831Z",
+  "at": "2026-12-02T08:48:08.396Z",
   "channels": [
-    "DARK DISOM",
-    "Story Plug Studio",
-    "DOCUMENTARY INDUSTRIES",
-    "Itihaas Ki Kahani 100",
-    "info ka godaam"
+    "Civilization Stories",
+    "Gyanwood",
+    "AG FACT            ",
+    "The India Story",
+    "𝗨𝗻𝗸𝗻𝗼𝘄𝗻 𝗜𝘁𝗶𝗵𝗮𝗮𝘀"
   ],
   "wants": [
     {
-      "topic": "Relatable daily life history: prices, winters, household habits from 50-100 years ago",
-      "evidence": "Story Plug's '1925 winter without razai' 4389x normal; Itihaas Ki Kahani's same topic 32433x normal; Itihaas Ki Kahani's '1970 mein 10 rupaye' 341x normal",
+      "topic": "Ancient Indian universities & knowledge systems (Nalanda, Takshashila, etc.)",
+      "evidence": "Civilization Stories' Nalanda video hit 3025x normal (4.19M views) — single biggest outlier in dataset",
       "strength": 10
     },
     {
-      "topic": "Tribal/regional freedom fighters forgotten by mainstream narratives",
-      "evidence": "DARK DISOM's Birsa Munda 1252x, Sidho-Kanho 525x, Tilka Manjhi 33x — all massively above channel median",
+      "topic": "Indus Valley / Harappan civilization — especially its decline/mysteries",
+      "evidence": "Civilization Stories' Indus Valley ending video: 589x normal (1.1M views)",
       "strength": 9
     },
     {
-      "topic": "Origin stories of major Indian social systems (caste, philosophy, civilization)",
-      "evidence": "Doc Industries' Charvaka philosophy 89x, Caste system origin 18x; Itihaas Ki Kahani's Indus Valley 689x",
+      "topic": "Temple mysteries with hidden treasure / sealed chambers / unsolved puzzles",
+      "evidence": "Taragarh Fort treasure (104x), Padmanabhaswamy vaults (7x), Badrinath mysteries (4x), Son Bhandar cave (12x) — all over-perform",
+      "strength": 9
+    },
+    {
+      "topic": "Historical evidence for Mahabharata / Ramayana events",
+      "evidence": "Gyanwood's 'Did Mahabharata really happen?' — 3.5x normal on 117K-sub channel",
       "strength": 8
     },
     {
-      "topic": "Nostalgia-driven price/quantity comparisons (\"X rupaye mein kya milta tha\")",
-      "evidence": "Itihaas Ki Kahani's 1970 prices video 341x; Story Plug's winter survival 4389x — both tap \"how far money went\" curiosity",
+      "topic": "Everyday social history of last 100-150 years (winter survival, wedding customs, travel inns)",
+      "evidence": "Unknown Itihaas: 1926 winter (3.9x, 1.6M views), 1876 inn night (3x, 1.45M), grandparents' weddings (2.7x, 6.17M) — massive absolute reach",
       "strength": 8
     },
     {
-      "topic": "\"Untold/Complete\" framing on specific mysteries (Indus Valley collapse, Charvaka disappearance)",
-      "evidence": "Itihaas Ki Kahani's Indus Valley 'itni advanced fir kaise khatam' 689x; Doc Industries' Charvaka 'kaise khatam ho gaya' 89x",
+      "topic": "Ancient mysteries / lost cities / treasure discoveries (global but narrated in Hindi)",
+      "evidence": "AG FACT: Tutankhamun gold (120x), 10,000-yr golden city (39x), Gold from dead stars (11x)",
       "strength": 7
+    },
+    {
+      "topic": "Spiritual figures with mysterious powers / modern-era saints",
+      "evidence": "Neem Karoli Baba (24x on 117K subs) — but Khatu Shyam flopped (0.04x), so angle matters",
+      "strength": 6
     }
   ],
   "gaps": [
-    "Daily life of specific eras: \"1857 ke baad gaon mein kaise chalta tha\", \"Partition ke time ration kaise milta tha\" — viewers ask for granular lived experience",
-    "Regional heroes beyond Birsa: comments on tribal videos request \"Alluri Sitarama Raju\", \"Rani Gaidinliu\", \"Veer Narayan Singh\" next",
-    "Women in freedom struggle: absent from all top performers; viewers ask \"Mahila swatantrata senani\" content",
-    "Pre-colonial economy/trade: how markets, guilds, hundi system worked — no competitor covers this well",
-    "Oral history/folk memory: viewers comment \"dadi-nani se suna tha\" — want verification of family stories"
+    "Complete documentary series on Takshashila / Vikramshila / other ancient universities — only Nalanda covered",
+    "Step-by-step archaeological evidence walkthroughs for Mahabharata sites (Dwarka, Kurukshetra, Hastinapur)",
+    "Daily life in specific eras: Mughal camp life, Vijayanagara markets, Chola village administration",
+    "Forgotten women rulers / warriors (Rudrama Devi, Velu Nachiyar, Ahilyabai beyond basics)",
+    "History of Indian science/math: Kerala school, Sushruta, Aryabhata's actual methods",
+    "What happened to Indus script — decoding attempts, latest research",
+    "Temple architecture engineering secrets (iron pillars, shadowless vimanas, acoustic design)"
   ],
   "saturated": [
-    "Human evolution/primitive daily life (love stories, hunting, megafauna) — consistently 0.1-0.2x across channels",
-    "Generic \"Complete History of X Civilization\" without mystery angle — Egypt pyramids 11x but Indus Valley mystery 689x",
-    "Random foreign country travel/history (Syria, New Zealand, Libya) — 0.14-0.32x unless subcontinent-connected",
-    "Speculative \"forbidden secrets\" clickbait — China secrets 0.14x, dragonfly size 0.12x",
-    "Broad timeline sweeps (\"human evolution to language\") — 0.2x; audience wants specific, relatable slices"
+    "Generic 'mystery of X temple' without treasure/sealed-chamber hook",
+    "Western philosophy (Plato, Karl Marx) — only works if tied to Indian context",
+    "Foreign history (Great Wall, Potato, Tutankhamun) unless framed as 'hidden treasure/discovery'",
+    "1918 pandemic / epidemic histories — 0.02x normal",
+    "Obscure regional bandits/rebels without national hook (Chitu Pindari 0.05x)",
+    "Shorts format — consistently 0.16-0.3x normal",
+    "Well-known freedom fighters (Bhagat Singh, Bose) — not in data but implied by absence",
+    "Krishna/Balarama standalone stories without historical-evidence angle"
   ],
   "title_patterns": [
-    "\"[Year] mein [relatable struggle] kaise [verb] the?\" — winter, prices, sleep, food",
-    "\"[Forgotten Hero]: [Epithet] | Full Video/Untold Story\" — tribal leaders, regional icons",
-    "\"[System/Philosophy] kaise khatam ho gaya?\" — Charvaka, Indus Valley, caste origin",
-    "\"[Year] mein [small amount] mein kya milta tha?\" — nostalgia price hooks",
-    "\"[Mystery] ka poora sach / Untold Story\" — specific mystery not broad overview"
+    "आख़िर क्या है [Topic] का पूरा इतिहास/रहस्य? (What exactly is the full history/mystery of X?)",
+    "[Place]: इतिहास, प्राचीन रहस्य और अनसुलझे सवाल (History, ancient mysteries & unanswered questions)",
+    "क्या [Event] सच में हुई थी? ऐतिहासिक सबूत और रिसर्च (Did X really happen? Historical evidence & research)",
+    "[Mystery]: क्या सच में यहाँ छिपा है खजाना? (Mystery: Is treasure really hidden here?)",
+    "[Year] की [Specific Daily Life Detail] — जब [Era] में [Relatable Struggle] (1926 winter, 1876 inn night)",
+    "[Number] साल पुराने [Discovery] मिला 😱 (10,000 yr old golden city found)",
+    "[Substance/Object] धरती का नहीं है! [Origin Story] (Gold isn't from Earth! Dead star ash)"
   ]
 }
