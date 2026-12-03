@@ -1,75 +1,70 @@
 {
-  "at": "2026-12-02T08:48:08.396Z",
+  "at": "2026-12-03T08:53:27.821Z",
   "channels": [
-    "Civilization Stories",
-    "Gyanwood",
-    "AG FACT            ",
-    "The India Story",
-    "𝗨𝗻𝗸𝗻𝗼𝘄𝗻 𝗜𝘁𝗶𝗵𝗮𝗮𝘀"
+    "Flashback Frenzy",
+    "Bhakti Sadhna Bharat",
+    "India Doc",
+    "History Industry",
+    "Kahani Ka Safar"
   ],
   "wants": [
     {
-      "topic": "Ancient Indian universities & knowledge systems (Nalanda, Takshashila, etc.)",
-      "evidence": "Civilization Stories' Nalanda video hit 3025x normal (4.19M views) — single biggest outlier in dataset",
+      "topic": "Hidden truths / suppressed histories framed as secrets kept from the world",
+      "evidence": "Kahani Ka Safar's 'अग्निवंश, एक ऐसा सच, जिसे सदियों तक दुनिया से छिपाकर रखा गया' (86.6x normal), 'काल, एक ऐसी दास्तान' (52.8x) — mystery/conspiracy framing beats generic storytelling by 400x+",
       "strength": 10
     },
     {
-      "topic": "Indus Valley / Harappan civilization — especially its decline/mysteries",
-      "evidence": "Civilization Stories' Indus Valley ending video: 589x normal (1.1M views)",
+      "topic": "Freedom struggle operational details — specific missions, turning points, 'how it actually happened'",
+      "evidence": "India Doc's '200 साल की गुलामी का अंत — कैसे मिली भारत को AZADI || Part-2' (197x normal) — Part-2 on freedom mechanics dwarfs generic East India Company video (0.02x)",
+      "strength": 10
+    },
+    {
+      "topic": "Intelligence/covert operations — RAW, IB, spies, Ajit Doval, Dawood, cross-border ops",
+      "evidence": "India Doc's '3 Pakistani Spies... Ajit Doval || Raw Mastermind Operation' (64x), 'Bal Thackeray Escape Dawood Ibrahim's Trap' (41.6x) — but same channel's 'Ajit Doval Top Secrets Mission || 2D Animation' flopped (0.02x), proving topic works only in documentary format",
       "strength": 9
     },
     {
-      "topic": "Temple mysteries with hidden treasure / sealed chambers / unsolved puzzles",
-      "evidence": "Taragarh Fort treasure (104x), Padmanabhaswamy vaults (7x), Badrinath mysteries (4x), Son Bhandar cave (12x) — all over-perform",
+      "topic": "Ancient engineering & process mysteries — 'How did they build/do X?' not 'Who were they?'",
+      "evidence": "History Industry's 'आदिमानव ने इतने बड़े-बड़े पिरामिड कैसे बनाए?' (6.9x), 'आदिमानव ने खेती की शुरुआत कैसे की?' (12.3x) — both beat 'आदिमानव का जन्म कैसे हुआ?' (0.17x) and 'Maya Civilization' (0.06x) by 100x+",
       "strength": 9
     },
     {
-      "topic": "Historical evidence for Mahabharata / Ramayana events",
-      "evidence": "Gyanwood's 'Did Mahabharata really happen?' — 3.5x normal on 117K-sub channel",
+      "topic": "Visceral emotional hooks — sacrifice, goosebumps, 'ronsgte khade kar deta hai'",
+      "evidence": "Kahani Ka Safar's 'बलिदान... जिसे देखने के लिए पीढ़ियां गुजर गईं, लेकिन सच आज भी रोंगटे खड़े कर देता है' (73.3x) — emotional payoff promise drives clicks",
       "strength": 8
     },
     {
-      "topic": "Everyday social history of last 100-150 years (winter survival, wedding customs, travel inns)",
-      "evidence": "Unknown Itihaas: 1926 winter (3.9x, 1.6M views), 1876 inn night (3x, 1.45M), grandparents' weddings (2.7x, 6.17M) — massive absolute reach",
+      "topic": "Explicit sequels / Part-2 — viewers return for continuation",
+      "evidence": "India Doc's only Part-2 video hits 197x normal; Flashback's standalone 'ENTIRE History' series shows declining returns (Alexander 2x → Roman 1x → Maurya 0.5x → Byzantine 0.2x)",
       "strength": 8
     },
     {
-      "topic": "Ancient mysteries / lost cities / treasure discoveries (global but narrated in Hindi)",
-      "evidence": "AG FACT: Tutankhamun gold (120x), 10,000-yr golden city (39x), Gold from dead stars (11x)",
+      "topic": "Forgotten heroes/battles with 'hidden truth' framing — not just biographies",
+      "evidence": "Kahani Ka Safar's 50-86x videos use 'एक ऐसा सच/दास्तान/कहानी' pattern; Flashback's straightforward empire docs max at 2x",
       "strength": 7
-    },
-    {
-      "topic": "Spiritual figures with mysterious powers / modern-era saints",
-      "evidence": "Neem Karoli Baba (24x on 117K subs) — but Khatu Shyam flopped (0.04x), so angle matters",
-      "strength": 6
     }
   ],
   "gaps": [
-    "Complete documentary series on Takshashila / Vikramshila / other ancient universities — only Nalanda covered",
-    "Step-by-step archaeological evidence walkthroughs for Mahabharata sites (Dwarka, Kurukshetra, Hastinapur)",
-    "Daily life in specific eras: Mughal camp life, Vijayanagara markets, Chola village administration",
-    "Forgotten women rulers / warriors (Rudrama Devi, Velu Nachiyar, Ahilyabai beyond basics)",
-    "History of Indian science/math: Kerala school, Sushruta, Aryabhata's actual methods",
-    "What happened to Indus script — decoding attempts, latest research",
-    "Temple architecture engineering secrets (iron pillars, shadowless vimanas, acoustic design)"
+    "Freedom struggle covert operations — specific missions, intelligence networks, partition-era spy craft (viewers ask for 'Part 2' on Azadi mechanics)",
+    "Ancient Indian engineering mysteries — how Iron Pillar, Kailasa Temple, stepwells, Wootz steel were actually built (zero coverage in competitor best-of)",
+    "Post-independence intelligence wars — RAW vs ISI, Khalistan ops, Sri Lanka IPKF, nuclear program secrecy (Ajit Doval videos prove demand but animation format fails)",
+    "Forgotten women warriors/rulers with 'hidden truth' angle — not generic princess tales (which flop at 0.14x)",
+    "Battlefield archaeology / forensic history — 'what the ground reveals' vs textbook accounts"
   ],
   "saturated": [
-    "Generic 'mystery of X temple' without treasure/sealed-chamber hook",
-    "Western philosophy (Plato, Karl Marx) — only works if tied to Indian context",
-    "Foreign history (Great Wall, Potato, Tutankhamun) unless framed as 'hidden treasure/discovery'",
-    "1918 pandemic / epidemic histories — 0.02x normal",
-    "Obscure regional bandits/rebels without national hook (Chitu Pindari 0.05x)",
-    "Shorts format — consistently 0.16-0.3x normal",
-    "Well-known freedom fighters (Bhagat Singh, Bose) — not in data but implied by absence",
-    "Krishna/Balarama standalone stories without historical-evidence angle"
+    "\"Entire History of [Empire/Civilization]\" generic overviews (Flashback: Maurya 0.49x, Byzantine 0.21x; History Industry: Maya 0.06x)",
+    "Standard East India Company / Colonial narrative (India Doc: 0.02x)",
+    "Basic human evolution/origin stories without process mystery (History Industry: 0.17x)",
+    "Generic folk tales / princess stories (Kahani Ka Safar: 0.14-0.18x)",
+    "2D Animation format for serious history (India Doc: 0.02x)",
+    "Festival/religious ritual content (wrong niche — Bhakti Sadhna hits 12x but irrelevant)"
   ],
   "title_patterns": [
-    "आख़िर क्या है [Topic] का पूरा इतिहास/रहस्य? (What exactly is the full history/mystery of X?)",
-    "[Place]: इतिहास, प्राचीन रहस्य और अनसुलझे सवाल (History, ancient mysteries & unanswered questions)",
-    "क्या [Event] सच में हुई थी? ऐतिहासिक सबूत और रिसर्च (Did X really happen? Historical evidence & research)",
-    "[Mystery]: क्या सच में यहाँ छिपा है खजाना? (Mystery: Is treasure really hidden here?)",
-    "[Year] की [Specific Daily Life Detail] — जब [Era] में [Relatable Struggle] (1926 winter, 1876 inn night)",
-    "[Number] साल पुराने [Discovery] मिला 😱 (10,000 yr old golden city found)",
-    "[Substance/Object] धरती का नहीं है! [Origin Story] (Gold isn't from Earth! Dead star ash)"
+    "\"X, एक ऐसा सच/दास्तान/कहानी, जिसे [समय/दुनिया] से छिपाकर रखा गया\"",
+    "\"कैसे [प्रक्रिया/रहस्य] हुआ?\" — process/engineering mystery not origin story",
+    "\"Part-2\" / \"अगला भाग\" — explicit sequel marker",
+    "\"[Name] का [रहस्य/ऑपरेशन/जाल/षड्यंत्र]\" — specific person + covert angle",
+    "\"रोंगटे खड़े कर देता है\" / \"दिल दहला देगा\" — visceral emotional promise",
+    "\"पूरी कहानी\" / \"Complete History\" ONLY when paired with mystery hook (not standalone)"
   ]
 }
