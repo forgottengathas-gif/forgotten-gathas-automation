@@ -1,70 +1,48 @@
 {
-  "at": "2026-12-03T08:53:27.821Z",
+  "at": "2026-12-04T13:35:14.881Z",
   "channels": [
-    "Flashback Frenzy",
-    "Bhakti Sadhna Bharat",
-    "India Doc",
-    "History Industry",
-    "Kahani Ka Safar"
+    "kwy true tale",
+    "Story Plug Studio",
+    "DOCUMENTARY INDUSTRIES",
+    "Itihaas Ki Kahani 100",
+    "info ka godaam"
   ],
   "wants": [
     {
-      "topic": "Hidden truths / suppressed histories framed as secrets kept from the world",
-      "evidence": "Kahani Ka Safar's 'अग्निवंश, एक ऐसा सच, जिसे सदियों तक दुनिया से छिपाकर रखा गया' (86.6x normal), 'काल, एक ऐसी दास्तान' (52.8x) — mystery/conspiracy framing beats generic storytelling by 400x+",
+      "topic": "Micro-history of daily life and survival in India 50-100 years ago (1920s-1970s everyday realities)",
+      "evidence": "Story Plug Studio's 1925 winter video generated 4870x vsNormal views (6M+ views in 9 days); Itihaas Ki Kahani 100 got 31580x vsNormal on the exact same 1920 winter angle (10.8M views in 13 days); 1970s rupee purchasing power got 300x vsNormal.",
       "strength": 10
     },
     {
-      "topic": "Freedom struggle operational details — specific missions, turning points, 'how it actually happened'",
-      "evidence": "India Doc's '200 साल की गुलामी का अंत — कैसे मिली भारत को AZADI || Part-2' (197x normal) — Part-2 on freedom mechanics dwarfs generic East India Company video (0.02x)",
-      "strength": 10
-    },
-    {
-      "topic": "Intelligence/covert operations — RAW, IB, spies, Ajit Doval, Dawood, cross-border ops",
-      "evidence": "India Doc's '3 Pakistani Spies... Ajit Doval || Raw Mastermind Operation' (64x), 'Bal Thackeray Escape Dawood Ibrahim's Trap' (41.6x) — but same channel's 'Ajit Doval Top Secrets Mission || 2D Animation' flopped (0.02x), proving topic works only in documentary format",
+      "topic": "Forgotten or controversial ancient Indian philosophies and social origins (e.g., Charvaka, origin of Caste System)",
+      "evidence": "DOCUMENTARY INDUSTRIES' Charvaka philosophy video achieved 79.58x vsNormal; their origin of caste system documentary achieved 17.98x vsNormal.",
       "strength": 9
     },
     {
-      "topic": "Ancient engineering & process mysteries — 'How did they build/do X?' not 'Who were they?'",
-      "evidence": "History Industry's 'आदिमानव ने इतने बड़े-बड़े पिरामिड कैसे बनाए?' (6.9x), 'आदिमानव ने खेती की शुरुआत कैसे की?' (12.3x) — both beat 'आदिमानव का जन्म कैसे हुआ?' (0.17x) and 'Maya Civilization' (0.06x) by 100x+",
+      "topic": "Dramatic destruction and fall of legendary Indian institutions and ancient cities",
+      "evidence": "Itihaas Ki Kahani 100's Indus Valley collapse video hit 668.69x vsNormal (4M views); kwy true tale's Nalanda creation to destruction documentary hit 7.51x vsNormal (2.2M views).",
       "strength": 9
     },
     {
-      "topic": "Visceral emotional hooks — sacrifice, goosebumps, 'ronsgte khade kar deta hai'",
-      "evidence": "Kahani Ka Safar's 'बलिदान... जिसे देखने के लिए पीढ़ियां गुजर गईं, लेकिन सच आज भी रोंगटे खड़े कर देता है' (73.3x) — emotional payoff promise drives clicks",
+      "topic": "Ultra-comprehensive linear timelines spanning thousands of years of Indian civilization",
+      "evidence": "kwy true tale's 9000BC to 2026AD full Indian history documentary generated 9.33x vsNormal (3.7M views); Story Plug Studio's 5000-year history generated 119x vsNormal.",
       "strength": 8
-    },
-    {
-      "topic": "Explicit sequels / Part-2 — viewers return for continuation",
-      "evidence": "India Doc's only Part-2 video hits 197x normal; Flashback's standalone 'ENTIRE History' series shows declining returns (Alexander 2x → Roman 1x → Maurya 0.5x → Byzantine 0.2x)",
-      "strength": 8
-    },
-    {
-      "topic": "Forgotten heroes/battles with 'hidden truth' framing — not just biographies",
-      "evidence": "Kahani Ka Safar's 50-86x videos use 'एक ऐसा सच/दास्तान/कहानी' pattern; Flashback's straightforward empire docs max at 2x",
-      "strength": 7
     }
   ],
   "gaps": [
-    "Freedom struggle covert operations — specific missions, intelligence networks, partition-era spy craft (viewers ask for 'Part 2' on Azadi mechanics)",
-    "Ancient Indian engineering mysteries — how Iron Pillar, Kailasa Temple, stepwells, Wootz steel were actually built (zero coverage in competitor best-of)",
-    "Post-independence intelligence wars — RAW vs ISI, Khalistan ops, Sri Lanka IPKF, nuclear program secrecy (Ajit Doval videos prove demand but animation format fails)",
-    "Forgotten women warriors/rulers with 'hidden truth' angle — not generic princess tales (which flop at 0.14x)",
-    "Battlefield archaeology / forensic history — 'what the ground reveals' vs textbook accounts"
+    "Everyday micro-history of common people during British rule (how ordinary villagers cooked, dressed, dealt with seasons, and managed health before modern tech).",
+    "Deep-dive documentations on forgotten/non-orthodox Indian philosophical movements (Charvaka, Ajivika, Lokayata) framed neutrally.",
+    "Economic history of pre-colonial and early post-independence India (real purchasing power, vintage commodity prices, old market systems)."
   ],
   "saturated": [
-    "\"Entire History of [Empire/Civilization]\" generic overviews (Flashback: Maurya 0.49x, Byzantine 0.21x; History Industry: Maya 0.06x)",
-    "Standard East India Company / Colonial narrative (India Doc: 0.02x)",
-    "Basic human evolution/origin stories without process mystery (History Industry: 0.17x)",
-    "Generic folk tales / princess stories (Kahani Ka Safar: 0.14-0.18x)",
-    "2D Animation format for serious history (India Doc: 0.02x)",
-    "Festival/religious ritual content (wrong niche — Bhakti Sadhna hits 12x but irrelevant)"
+    "Generic surface-level overviews of Indus Valley Civilization without a specific mystery/collapse angle (e.g., kwy true tale's generic IVC doc performed at just 0.05x vsNormal).",
+    "Prehistoric human evolution and paleo-lifestyle gimmicks (e.g., human mating in primitive times at 0.16x, giant prehistoric animals at 0.13x-0.15x).",
+    "Foreign historical travelogues and non-Indian ancient empires without a direct Indian connection (e.g., Ancient China at 0.15x, Syria travel doc at 0.23x)."
   ],
   "title_patterns": [
-    "\"X, एक ऐसा सच/दास्तान/कहानी, जिसे [समय/दुनिया] से छिपाकर रखा गया\"",
-    "\"कैसे [प्रक्रिया/रहस्य] हुआ?\" — process/engineering mystery not origin story",
-    "\"Part-2\" / \"अगला भाग\" — explicit sequel marker",
-    "\"[Name] का [रहस्य/ऑपरेशन/जाल/षड्यंत्र]\" — specific person + covert angle",
-    "\"रोंगटे खड़े कर देता है\" / \"दिल दहला देगा\" — visceral emotional promise",
-    "\"पूरी कहानी\" / \"Complete History\" ONLY when paired with mystery hook (not standalone)"
+    "[Year/Decade] की [Season/Situation] में लोग [Basic Necessity] के बिना कैसे रहते थे? 100 साल पहले की [Topic]",
+    "भारत का पुराना [Religion/Philosophy/System] कैसे खत्म हो गया?",
+    "[Ancient Site/Civilization] इतनी उन्नत थी फिर कैसे खत्म हो गई? | Complete History",
+    " Complete History of India | [Start Date] से [End Date] तक | Full Documentary"
   ]
 }
