@@ -1,48 +1,46 @@
 {
-  "at": "2026-12-04T13:35:14.881Z",
+  "at": "2026-12-05T13:19:55.191Z",
   "channels": [
-    "kwy true tale",
-    "Story Plug Studio",
-    "DOCUMENTARY INDUSTRIES",
-    "Itihaas Ki Kahani 100",
-    "info ka godaam"
+    "Civilization Stories",
+    "Gyanwood",
+    "AG FACT            ",
+    "The India Story",
+    "𝗨𝗻𝗸𝗻𝗼𝘄𝗻 𝗜𝘁𝗶𝗵𝗮𝗮𝘀"
   ],
   "wants": [
     {
-      "topic": "Micro-history of daily life and survival in India 50-100 years ago (1920s-1970s everyday realities)",
-      "evidence": "Story Plug Studio's 1925 winter video generated 4870x vsNormal views (6M+ views in 9 days); Itihaas Ki Kahani 100 got 31580x vsNormal on the exact same 1920 winter angle (10.8M views in 13 days); 1970s rupee purchasing power got 300x vsNormal.",
+      "topic": "Everyday Life & Living Conditions of Indian Ancestors (100+ Years Ago)",
+      "evidence": "Unknown Itihaas videos on 1926 winters (1.7M views), 100-year-old weddings (6.2M views), and 1876 overnight inns (1.5M views) massively outperforming median views.",
       "strength": 10
     },
     {
-      "topic": "Forgotten or controversial ancient Indian philosophies and social origins (e.g., Charvaka, origin of Caste System)",
-      "evidence": "DOCUMENTARY INDUSTRIES' Charvaka philosophy video achieved 79.58x vsNormal; their origin of caste system documentary achieved 17.98x vsNormal.",
+      "topic": "Ancient Indian Golden Era & Lost Centers of Knowledge",
+      "evidence": "Civilization Stories' Nalanda Documentary (4.3M views, 3079x vsNormal) and Indus Valley Civilization (1.1M views, 582x vsNormal).",
       "strength": 9
     },
     {
-      "topic": "Dramatic destruction and fall of legendary Indian institutions and ancient cities",
-      "evidence": "Itihaas Ki Kahani 100's Indus Valley collapse video hit 668.69x vsNormal (4M views); kwy true tale's Nalanda creation to destruction documentary hit 7.51x vsNormal (2.2M views).",
+      "topic": "Hidden Treasures, Unsolved Vaults, and Mysterious Indian Forts",
+      "evidence": "The India Story videos on Taragarh Fort Treasure (136x vsNormal), Son Bhandar Caves (16x vsNormal), and Padmanabhaswamy Vaults.",
       "strength": 9
     },
     {
-      "topic": "Ultra-comprehensive linear timelines spanning thousands of years of Indian civilization",
-      "evidence": "kwy true tale's 9000BC to 2026AD full Indian history documentary generated 9.33x vsNormal (3.7M views); Story Plug Studio's 5000-year history generated 119x vsNormal.",
+      "topic": "Historical Evidence & Archaeological Research Behind Indian Epics & Sacred Sites",
+      "evidence": "Gyanwood's 'Is Mahabharata Real? Historical Proofs' (527k views) and Badrinath Temple Mysteries (509k views).",
       "strength": 8
     }
   ],
   "gaps": [
-    "Everyday micro-history of common people during British rule (how ordinary villagers cooked, dressed, dealt with seasons, and managed health before modern tech).",
-    "Deep-dive documentations on forgotten/non-orthodox Indian philosophical movements (Charvaka, Ajivika, Lokayata) framed neutrally.",
-    "Economic history of pre-colonial and early post-independence India (real purchasing power, vintage commodity prices, old market systems)."
+    "Immersive, micro-historical accounts of how common people lived, traveled, and survived during specific Indian historical eras (e.g., 18th/19th century India daily routine, diet, nocturnal life).",
+    "Detailed archaeological and structural breakdowns of underground vaults, fort architecture, and ancient Indian siege/defensive engineering."
   ],
   "saturated": [
-    "Generic surface-level overviews of Indus Valley Civilization without a specific mystery/collapse angle (e.g., kwy true tale's generic IVC doc performed at just 0.05x vsNormal).",
-    "Prehistoric human evolution and paleo-lifestyle gimmicks (e.g., human mating in primitive times at 0.16x, giant prehistoric animals at 0.13x-0.15x).",
-    "Foreign historical travelogues and non-Indian ancient empires without a direct Indian connection (e.g., Ancient China at 0.15x, Syria travel doc at 0.23x)."
+    "Generic mini-biographies of obscure historical/rebel figures lacking high mystery or broad appeal (e.g., Chitu Pindari bombing at 0.05x vsNormal).",
+    "Commodity and food item histories without a strong narrative hook (e.g., Potato history at 0.14x, Shilajit history at 0.22x).",
+    "Surface-level summaries of distant foreign monuments (e.g., Great Wall of China at 0.05x vsNormal)."
   ],
   "title_patterns": [
-    "[Year/Decade] की [Season/Situation] में लोग [Basic Necessity] के बिना कैसे रहते थे? 100 साल पहले की [Topic]",
-    "भारत का पुराना [Religion/Philosophy/System] कैसे खत्म हो गया?",
-    "[Ancient Site/Civilization] इतनी उन्नत थी फिर कैसे खत्म हो गई? | Complete History",
-    " Complete History of India | [Start Date] से [End Date] तक | Full Documentary"
+    "Nostalgic Daily Life: '[Year/Era] में [Everyday activity/struggles] कैसे होती थीं? | [Topic] Full Documentary'",
+    "Treasure & Vault Mysteries: '[Location/Fort] का रहस्य: क्या सच में यहाँ छिपा है [King's/God's] खजाना?'",
+    "Definitive Epic History: 'आख़िर क्या है [Ancient City/University] का पूरा इतिहास? [Topic] Documentary Hindi'"
   ]
 }
