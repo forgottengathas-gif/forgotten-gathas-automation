@@ -1,12 +1,12 @@
 {
-  "at": "2026-11-29T01:29:34.926Z",
-  "medViewsPerDay": 6.6763543202481825,
+  "at": "2026-12-06T01:31:56.509Z",
+  "medViewsPerDay": 5.655594860668211,
   "summary": [
-    "Focus on high-stakes, well-known historical conflicts and battles (e.g., Alexander vs. Porus) which drive the highest view counts and subscriber conversions.",
-    "Use dramatic intrigue and mystery framing for freedom struggle stories; spy and codebreaker angles yield the highest retention rates (~28%).",
-    "Tighten the initial 30-second hook on warrior queen/biographical videos—they generate high clicks (nearly 300 views) but suffer from steep early drop-offs (<12% retention).",
-    "Maintain video lengths of 4 to 6 minutes; shorter videos (under 3 minutes) struggle across both view counts and audience watch duration.",
-    "Avoid hyper-niche regional history titles unless framed with a compelling, universal mystery question.",
-    "Utilize high-contrast question titles paired with action emojis (⚔️, 🛡️) to improve CTR."
+    "Focus on high-stakes clashes and ancient invasions: Battles against foreign invaders (Alexander vs Porus, Rani Durgavati vs Mughals) deliver 300+ views and peak engagement.",
+    "Frame titles around specific, debatable historical questions ('क्या सच में...', 'क्यों जलाई गई...') rather than generic narrative recaps ('की पूरी कहानी').",
+    "Avoid obscure epithets like 'काली मिर्च की रानी'; use recognized historical names to establish immediate trust and stop severe retention drops (down to 4%).",
+    "Double down on colonial espionage and mystery angles: Kakori and Nalanda produced the highest retention rates (23-28%) and longest watch times (4-6 minutes).",
+    "Eliminate slow contextual intros: Sub-10% retention on Haldighati and Chola videos indicates viewers abandon within the first 60 seconds if the central premise isn't addressed immediately.",
+    "Target 8-12 minute deep-dive structures: Videos with average durations above 240 seconds consistently drove subscriber conversions."
   ]
 }
