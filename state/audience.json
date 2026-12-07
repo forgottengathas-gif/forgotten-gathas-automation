@@ -1,53 +1,48 @@
 {
-  "at": "2026-12-06T07:29:39.628Z",
+  "at": "2026-12-07T13:39:04.997Z",
   "channels": [
-    "Flashback Frenzy",
-    "Bhakti Sadhna Bharat",
-    "India Doc",
-    "History Industry",
-    "Kahani Ka Safar"
+    "kwy true tale",
+    "Story Plug Studio",
+    "DOCUMENTARY INDUSTRIES",
+    "Itihaas Ki Kahani 100",
+    "info ka godaam"
   ],
   "wants": [
     {
-      "topic": "Indian Freedom Struggle & Independence Epics",
-      "evidence": "India Doc's '200 साल की गुलामी का अंत — कैसे मिली भारत को AZADI || Part-2' achieved 196.76x vsNormal views (2.3M+ views).",
+      "topic": "100-Year-Old Everyday Indian Life & Survival History",
+      "evidence": "Titles like '1920/1925 की सर्दी में लोग रजाई के बिना कैसे सोते थे?' achieved astronomical multipliers (30,174x on Itihaas Ki Kahani 100 and 1,008x on Story Plug Studio).",
       "strength": 10
     },
     {
-      "topic": "Forgotten Kshatriya & Warrior Lineage Origins (e.g., Agnivansh)",
-      "evidence": "Kahani Ka Safar's 'अग्निवंश, एक ऐसा सच...' achieved 85.12x vsNormal views (3.4M+ views).",
+      "topic": "Forgotten Indian Philosophies & Systemic Origins",
+      "evidence": "DOCUMENTARY INDUSTRIES hit 74.14x vsNormal on Charvaka Philosophy ('भारत का पुराना धर्म कैसे खत्म हो गया?') and 18.09x on the origin of the Caste System.",
       "strength": 9
     },
     {
-      "topic": "Modern Espionage, Modern History & RAW Secret Operations",
-      "evidence": "India Doc's '3 Pakistani Spies Bharat में घुसीं...' achieved 63.71x vsNormal and 'Bal Thackeray vs Dawood' hit 41.28x vsNormal.",
+      "topic": "Dramatic Destruction & Sudden Collapse of Ancient Institutions/Civilizations",
+      "evidence": "Nalanda University destruction history (kwy true tale, 7.74x) and Indus Valley sudden collapse angle (Itihaas Ki Kahani 100, 647.01x) outperform standard summaries.",
       "strength": 9
     },
     {
-      "topic": "Ancient Indian Temple Mysteries & Preserved Relics",
-      "evidence": "Bhakti Sadhna Bharat's 'Shri Ranganathaswamy Mystery 900 साल पुरानी संरक्षित देह' achieved 11.41x vsNormal.",
-      "strength": 8
-    },
-    {
-      "topic": "Origins of Human Civilization & Ancient Engineering",
-      "evidence": "History Industry's 'आदिमानव ने खेती की शुरुआत कैसे की?' reached 8.39x vsNormal (12.3M views) and Egypt Pyramids reached 4.72x vsNormal.",
+      "topic": "Historical Purchasing Power & Economic Nostalgia",
+      "evidence": "'1970 में 10 रुपये में कितना सामान आता था?' on Itihaas Ki Kahani 100 generated 289.4x normal views.",
       "strength": 8
     }
   ],
   "gaps": [
-    "Authentic deep-dives into hidden Kshatriya/warrior clan lineages and origin theories presented as serious historical documentaries rather than dramatic moral folk stories.",
-    "Unsung heroics and classified intelligence operations from post-1947 Indian modern history (1950s–1990s geopolitics).",
-    "Forensic and historical analysis of ancient Indian temple structures, mummified/preserved bodies, and sacred relics without turning into pure ritualistic religious content."
+    "Everyday survival micro-history of common Indian folks 100-200 years ago (winter survival, weddings, daily trade, food preservation).",
+    "Extinct heterodox Indian philosophies and intellectual history (Charvaka, Ajivikas) covered objectively.",
+    "Detailed tactical/historical collapse timelines of lost knowledge capitals like Nalanda and Takshashila."
   ],
   "saturated": [
-    "Generic surface-level world history overviews (e.g., Byzantine Empire, standard Ancient Rome or Maya Civilization summaries).",
-    "Fictionalized moral tales featuring princesses, kings, or kite-flyers disguised as historical drama.",
-    "Low-quality 2D animated biography explainers of modern figures."
+    "Generic textbook-style overviews of the Indus Valley Civilization lacking a mystery/destruction framing.",
+    "Prehistoric biological human evolution and megafauna/animal history.",
+    "Unrelated foreign history and general country travel documentaries without direct Indian historical connection (e.g., ancient China secrets, generic country travelogues)."
   ],
   "title_patterns": [
-    "Conspiracy/Suppression Hook: '[Topic], एक ऐसा सच, जिसे सदियों तक दुनिया से छिपाकर रखा गया'",
-    "High-Stakes Monumental Landmark: '200 साल की गुलामी का अंत — कैसे मिली भारत को AZADI'",
-    "Curiosity & Preservation Shock: '[Number] साल पुरानी संरक्षित देह / Hidden Secret Mystery'",
-    "Definitive Origin Stacking: 'The ENTIRE History of [Empire/Subject] (Hindi Documentary)'"
+    "[Year] में लोग [Everyday Need] के बिना कैसे [Action] थे? (100 साल पहले की [Life Aspect])",
+    "भारत का पुराना [Concept/System] कैसे खत्म हो गया?",
+    "[Civilization/Institution] की पूरी कहानी - Creation to Destruction",
+    "[Year] में [Currency Amount] में कितना सामान आता था?"
   ]
 }
