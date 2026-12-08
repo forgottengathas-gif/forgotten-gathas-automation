@@ -1,48 +1,53 @@
 {
-  "at": "2026-12-07T13:39:04.997Z",
+  "at": "2026-12-08T19:10:54.707Z",
   "channels": [
-    "kwy true tale",
-    "Story Plug Studio",
-    "DOCUMENTARY INDUSTRIES",
-    "Itihaas Ki Kahani 100",
-    "info ka godaam"
+    "DARK DISOM",
+    "Gyanwood",
+    "AG FACT            ",
+    "The India Story",
+    "𝗨𝗻𝗸𝗻𝗼𝘄𝗻 𝗜𝘁𝗶𝗵𝗮𝗮𝘀"
   ],
   "wants": [
     {
-      "topic": "100-Year-Old Everyday Indian Life & Survival History",
-      "evidence": "Titles like '1920/1925 की सर्दी में लोग रजाई के बिना कैसे सोते थे?' achieved astronomical multipliers (30,174x on Itihaas Ki Kahani 100 and 1,008x on Story Plug Studio).",
+      "topic": "Social History of Everyday Life in 19th/20th Century India",
+      "evidence": "Unknown Itihaas videos on 100-year-old weddings (6.2M views, 2.52 vsNormal), surviving winters in 1926 without quilts (1.9M views), and 1876 roadside inns (1.6M views).",
       "strength": 10
     },
     {
-      "topic": "Forgotten Indian Philosophies & Systemic Origins",
-      "evidence": "DOCUMENTARY INDUSTRIES hit 74.14x vsNormal on Charvaka Philosophy ('भारत का पुराना धर्म कैसे खत्म हो गया?') and 18.09x on the origin of the Caste System.",
+      "topic": "Forgotten Tribal Freedom Fighters & Regional Uprisings",
+      "evidence": "DARK DISOM's Birsa Munda documentary generated 1501x channel normal (2.3M views), Sidho-Kanho Murmu HUL revolt generated 632x normal, and Tilka Manjhi hit 39x normal.",
+      "strength": 10
+    },
+    {
+      "topic": "Ancient Indian Temple Mysteries & Secret Vaults",
+      "evidence": "Gyanwood's Badrinath documentary (4.98x normal) and The India Story's Padmanabhaswamy Temple treasure vaults (10.57x normal).",
       "strength": 9
     },
     {
-      "topic": "Dramatic Destruction & Sudden Collapse of Ancient Institutions/Civilizations",
-      "evidence": "Nalanda University destruction history (kwy true tale, 7.74x) and Indus Valley sudden collapse angle (Itihaas Ki Kahani 100, 647.01x) outperform standard summaries.",
-      "strength": 9
+      "topic": "Historical Evidence & Archaeological Proof of Indian Epics",
+      "evidence": "Gyanwood's 'क्या महाभारत सच में हुई थी? ऐतिहासिक सबूत और रिसर्च' (529k views, 4.47x normal).",
+      "strength": 8
     },
     {
-      "topic": "Historical Purchasing Power & Economic Nostalgia",
-      "evidence": "'1970 में 10 रुपये में कितना सामान आता था?' on Itihaas Ki Kahani 100 generated 289.4x normal views.",
+      "topic": "Royal Heists, Dacoit Legends, and Colonial Robberies",
+      "evidence": "The India Story's 1925 Deogarh Train Robbery by Raja/Dacoits (28.61x normal).",
       "strength": 8
     }
   ],
   "gaps": [
-    "Everyday survival micro-history of common Indian folks 100-200 years ago (winter survival, weddings, daily trade, food preservation).",
-    "Extinct heterodox Indian philosophies and intellectual history (Charvaka, Ajivikas) covered objectively.",
-    "Detailed tactical/historical collapse timelines of lost knowledge capitals like Nalanda and Takshashila."
+    "High-production, respectful documentaries on lesser-known tribal rebellions (Santhal Hul, Munda Uprising, Kol Mutiny) beyond surface-level summaries.",
+    "Immersive 'micro-history' depicting how ordinary Indian ancestors actually lived, cooked, traveled, and survived daily life 100–200 years ago.",
+    "Rigorous archaeological and historical breakdown of sacred Indian sites using real research and evidence rather than generic myth retelling."
   ],
   "saturated": [
-    "Generic textbook-style overviews of the Indus Valley Civilization lacking a mystery/destruction framing.",
-    "Prehistoric biological human evolution and megafauna/animal history.",
-    "Unrelated foreign history and general country travel documentaries without direct Indian historical connection (e.g., ancient China secrets, generic country travelogues)."
+    "Foreign history/geography topics (Great Wall of China, Greenland survival, China 2050 - all performed between 0.05x to 0.16x normal).",
+    "Mundane commodity histories without high-stakes narrative (History of Potato 0.14x, History of Shilajit 0.22x).",
+    "Generic Western/Egyptian archaeology documentaries without a direct connection to Indian history or gold/treasure angles."
   ],
   "title_patterns": [
-    "[Year] में लोग [Everyday Need] के बिना कैसे [Action] थे? (100 साल पहले की [Life Aspect])",
-    "भारत का पुराना [Concept/System] कैसे खत्म हो गया?",
-    "[Civilization/Institution] की पूरी कहानी - Creation to Destruction",
-    "[Year] में [Currency Amount] में कितना सामान आता था?"
+    "[Year] की वो [Adjective] रात: [Dramatic Historical Event]! (e.g., '1925 की वो काली रात: राजा ने डाकुओं से लुटवाया अपना खज़ाना!')",
+    "[Hero Name]: [Epithet/Title] | Untold Story / Full Documentary (e.g., 'Birsa Munda: धरती आबा | Full Video')",
+    "[100/X साल पहले] की [Season/Event] में बिना [Modern Object] कैसे कटती थीं रातें? (e.g., '1926 की कड़ाके की ठंड में बिना रजाई कैसे कटती थीं रातें?')",
+    "क्या [Epic/Event] सच में हुई थी? ऐतिहासिक सबूत और रिसर्च (e.g., 'क्या महाभारत सच में हुई थी? ऐतिहासिक सबूत और रिसर्च')"
   ]
 }
