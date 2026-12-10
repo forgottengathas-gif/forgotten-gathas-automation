@@ -1,53 +1,48 @@
 {
-  "at": "2026-12-09T13:57:51.743Z",
+  "at": "2026-12-10T19:37:39.895Z",
   "channels": [
-    "Civilization Stories",
-    "Flashback Frenzy",
-    "Bhakti Sadhna Bharat",
-    "India Doc",
-    "History Industry"
+    "kwy true tale",
+    "Story Plug Studio",
+    "DOCUMENTARY INDUSTRIES",
+    "Itihaas Ki Kahani 100",
+    "info ka godaam"
   ],
   "wants": [
     {
-      "topic": "Destruction and secrets of ancient Indian educational & civilizational hubs (e.g., Nalanda, Indus Valley)",
-      "evidence": "Civilization Stories scored a massive 3121.43 vsNormal on Nalanda University (4.5M+ views) and 574.05 vsNormal on Indus Valley Civilization.",
+      "topic": "Nostalgic Everyday Indian Life & Social History (100 Years Ago / 1920s-1970s)",
+      "evidence": "Story Plug Studio's '100 साल पहले की सर्दी' (971x) and Itihaas Ki Kahani 100's '1920 की सर्दी' (27,434x) and '1970 में 10 रुपये' (284x)",
       "strength": 10
     },
     {
-      "topic": "Comprehensive multi-part sagas of the Indian Freedom Struggle & British colonial exploitation",
-      "evidence": "India Doc's '200 साल की गुलामी का अंत — कैसे मिली भारत को AZADI Part-2' achieved a 41.34 vsNormal with 2.3M+ views.",
+      "topic": "Comprehensive 'Mega Documentaries' covering full origin-to-destruction timelines of Indian institutions and eras",
+      "evidence": "kwy true tale's 'Complete history of India' (9.33x) & 'Nalanda university creation to destruction' (7.93x); Itihaas Ki Kahani 100's Indus Valley complete history (635x)",
       "strength": 9
     },
     {
-      "topic": "Human origins and mega-inventions of ancient civilizations (Agriculture, Pyramids, Homo Sapiens)",
-      "evidence": "History Industry's documentary on the History of Agriculture gained 12.3M views (vsNormal 8.43) and Egypt Pyramids gained 4.7M views (vsNormal 4.72).",
-      "strength": 9
-    },
-    {
-      "topic": "Sacred Indian temple origins and ancient spiritual legends told as deep documentaries",
-      "evidence": "Bhakti Sadhna Bharat's Sabarimala Swami Ayyappa documentary hit a 5.98 vsNormal within just 4 days of release.",
+      "topic": "Forgotten Indian Philosophies, Lost Religions & Unspoken Social History Origins",
+      "evidence": "DOCUMENTARY INDUSTRIES' 'Story Of Charvaka Philosophy' (69.28x) and 'Untold Origin Of Caste System' (18.18x)",
       "strength": 8
     },
     {
-      "topic": "Epic military conquests of legendary world conquerors (Alexander the Great, Roman Empire)",
-      "evidence": "Flashback Frenzy's top performers are Alexander's Conquest (2.0M views, 2.04 vsNormal) and Roman Empire (1.3M views).",
+      "topic": "Deep-dive Regional Indian History and Cultural Roots",
+      "evidence": "info ka godaam's Punjab History video beating channel average by 6.96x compared to generic foreign travel logs",
       "strength": 7
     }
   ],
   "gaps": [
-    "Deep, narrative-driven Indian prehistoric and evolutionary history narrated with compelling visual storytelling rather than generic summaries.",
-    "Unexplored sagas of forgotten native Indian kings and local resistance leaders during early medieval invasions.",
-    "High-production multi-part animated series chronicling specific phases of British colonization and Indian economic drain."
+    "Granular military strategy and tactical breakdowns of ancient and medieval Indian battles (e.g., Ahom-Mughal, Battle of Rajasthan)",
+    "Everyday economic life under specific Indian empires (what commoners ate, earned, and bought during Mauryan or Chola rule)",
+    "Lesser-known local freedom struggle movements and tribal uprisings (e.g., Santhal rebellion, Paika rebellion) framed through high-production storytelling"
   ],
   "saturated": [
-    "Abstract Western philosophy biographies and quote shorts (Plato thoughts, Karl Marx philosophy underperform significantly at 0.17 vsNormal).",
-    "Niche foreign civilizations with little cultural resonance for Indian audiences (Byzantine Empire at 0.21 vsNormal, Maya Civilization at 0.04 vsNormal).",
-    "Generic modern political event overviews without historical narrative depth (Operation Blue Star / Operation Sindoor underperforming relative to freedom struggle documentaries)."
+    "Generic human evolution/prehistoric human documentaries without a strong Indian cultural hook",
+    "Foreign history topics with no Indian connection (Ancient China, New Zealand, Syria)",
+    "Dry law and legal history listicles ('50 Laws of India')"
   ],
   "title_patterns": [
-    "Mystery & Curiosity Hook: 'आख़िर क्या है [Subject] का पूरा इतिहास? | Full Documentary'",
-    "Definitive Epic Format: 'The ENTIRE History of [Empire/Conquest] (Hindi Documentary)'",
-    "High-Emotion Historical Hook: '[Number] साल की गुलामी का अंत — कैसे मिली भारत को [Target]'",
-    "Human Origin Question Hook: 'आदिमानव ने [Invention/Structure] कैसे बनाई? | Complete History of [Topic]'"
+    "Nostalgic Time Hook: '[Year] में [Everyday Scenario] लोग कैसे रहते थे? / [100 साल पहले] की [Season/Event]'",
+    "Definitive Timeline Hook: '[Topic] की पूरी कहानी - Creation to Destruction | Complete History'",
+    "Untold Origin/Taboo Hook: 'भारत का पुराना [Religion/System] कैसे खत्म हो गया? | The Untold Origin Of [Concept]'",
+    "Economic Relatability Hook: '[Year] में [Money Amount] रुपये में कितना सामान आता था?'"
   ]
 }
