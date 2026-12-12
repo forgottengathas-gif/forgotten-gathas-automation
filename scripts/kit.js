@@ -108,7 +108,7 @@ export async function makeKit(dir, s, meta) {
 
 // how many kits are waiting + Drive space (the owner deletes a kit after uploading it)
 export async function readyState() {
-  const kits = (await list(await folder(READY))).filter(f => !f.name.includes('.'));
+  const kits = (await list(await folder(READY))).filter(f => f.mimeType === 'application/vnd.google-apps.folder');
   let space = null; try { space = await usage(); } catch { /* drive.file may not read quota */ }
   return { kits: kits.length, freeGB: space ? space.limitGB - space.usedGB : null };
 }

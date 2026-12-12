@@ -66,7 +66,7 @@ export async function uploadFile(localPath, name, parentId, mime = 'application/
 
 export async function list(parentId) {
   const r = await httpJson(`${API}/files?q=${q(`'${parentId}' in parents and trashed=false`)}&orderBy=createdTime&pageSize=200` +
-    `&fields=files(id,name,size,createdTime,modifiedTime,appProperties,starred)`, { headers: await H() });
+    `&fields=files(id,name,size,mimeType,createdTime,modifiedTime,appProperties,starred)`, { headers: await H() });
   return r.files;
 }
 
