@@ -122,7 +122,73 @@ drop-shadow(0 18px 24px rgba(0,0,0,.85)) drop-shadow(0 0 30px rgba(255,170,40,.3
 .t.s{font-size:84px}.h{visibility:hidden}`;
     return lines.map((_, k) => page(`<div class="w">${lines.map((l, j) => `<div class="t${j ? ' s' : ''}${j > k ? ' h' : ''}">${esc(l)}</div>`).join('')}</div>`, css));
   },
+
+  // ---- Documentary kit (owner 2026-12-12, style of DreamLife Edits' "War of Currents"): dark vignette stage,
+  // glowing gold serif words, engraving-style portraits on a blue glow, red-lightning face-off, photo prints on a
+  // desk, neon timeline. These pages are OPAQUE (own background); render.js gives them a slow push-in.
+  year(u) {
+    const css = `${STAGE}.w{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:26px}
+.y{font:800 250px/1 M;color:#ffd76a;letter-spacing:6px;${GLOW}}
+.l{font:400 64px/1.3 T;color:#f3e6c4;text-shadow:0 0 24px rgba(0,0,0,.9);max-width:1500px;text-align:center}
+.rule{width:0;height:3px;background:linear-gradient(90deg,transparent,#d9a441,transparent)}.rule.on{width:620px}.h{visibility:hidden}`;
+    const big = esc(u.big || u.lines?.[0] || ''), lab = esc(u.label || u.lines?.[1] || '');
+    const one = k => page(`${BG}<div class="w"><div class="y">${big}</div><div class="rule ${k ? 'on' : ''}"></div><div class="l ${k ? '' : 'h'}">${lab}</div></div>`, css);
+    return lab ? [one(0), one(1)] : [one(0)];
+  },
+  portrait(u) {
+    const css = `${STAGE}.card{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:620px;height:620px;border-radius:50%;
+overflow:hidden;box-shadow:0 0 0 6px rgba(217,164,65,.55),0 0 120px rgba(70,140,255,.45),0 30px 80px rgba(0,0,0,.8)}
+.card img{width:100%;height:100%;object-fit:cover;${ENGRAVE}}
+.n{position:absolute;left:0;right:0;top:840px;text-align:center;font:800 92px/1 M;color:#ffd76a;${GLOW}}
+.r{position:absolute;left:0;right:0;top:955px;text-align:center;font:400 44px T;color:#d8e4ff;opacity:.9}.h{visibility:hidden}`;
+    const img = u.img ? `<img src="${u.img}">` : '';
+    const one = k => page(`${BG}<div class="glow"></div><div class="card">${img}</div><div class="n ${k ? '' : 'h'}">${esc(u.name)}</div><div class="r ${k ? '' : 'h'}">${esc(u.role || '')}</div>`, css);
+    return [one(0), one(1)];
+  },
+  faceoff(u) {
+    const [a, b] = [u.left || {}, u.right || {}];
+    const css = `${STAGE}.side{position:absolute;top:0;bottom:0;width:960px;overflow:hidden}.side img{width:100%;height:100%;object-fit:cover;${ENGRAVE}}
+.L{left:0}.R{right:0}.side:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.85),transparent 45%)}
+.n{position:absolute;bottom:70px;width:100%;text-align:center;font:800 80px/1 M;color:#ffd76a;z-index:2;${GLOW}}
+.bolt{position:absolute;left:50%;top:0;height:1080px;width:120px;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 0 18px #ff2a1a) drop-shadow(0 0 40px #ff2a1a)}
+.vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;font:800 70px M;color:#fff;background:#b3140a;padding:6px 28px;border-radius:10px;box-shadow:0 0 40px #ff2a1a}
+.h{visibility:hidden}`;
+    const bolt = `<svg class="bolt" viewBox="0 0 120 1080"><polyline fill="none" stroke="#ff4a2a" stroke-width="7" points="60,0 34,170 82,300 30,470 88,610 40,790 78,930 56,1080"/><polyline fill="none" stroke="#fff3e0" stroke-width="2.5" points="60,0 34,170 82,300 30,470 88,610 40,790 78,930 56,1080"/></svg>`;
+    const side = (s, cls, show) => `<div class="side ${cls} ${show ? '' : 'h'}">${s.img ? `<img src="${s.img}">` : ''}<div class="n">${esc(s.name)}</div></div>`;
+    return [page(`${BG}${side(a, 'L', 1)}${side(b, 'R', 0)}`, css), page(`${BG}${side(a, 'L', 1)}${side(b, 'R', 1)}`, css),
+      page(`${BG}${side(a, 'L', 1)}${side(b, 'R', 1)}${bolt}<div class="vs">${esc(u.label || 'बनाम')}</div>`, css)];
+  },
+  prints(u) {
+    const pics = (u.imgs || []).slice(0, 3), caps = clamp(u.captions, 3);
+    const pos = [[300, 250, -7], [760, 330, 4], [1220, 230, -3]].slice(3 - pics.length);
+    const css = `body{background:radial-gradient(ellipse at 50% 40%,#5a3b22 0%,#2e1d10 60%,#120a05 100%)}
+body:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(92deg,rgba(0,0,0,.08) 0 3px,transparent 3px 22px)}
+.p{position:absolute;width:520px;background:#f2ead8;padding:18px 18px 70px;box-shadow:0 26px 60px rgba(0,0,0,.75);font:600 34px N;color:#3b2a18;text-align:center}
+.p img{width:100%;height:300px;object-fit:cover;filter:sepia(.55) contrast(1.08) saturate(.8)}.p div{margin-top:14px}
+.v{position:absolute;inset:0;box-shadow:inset 0 0 260px rgba(0,0,0,.85)}`;
+    return pics.map((_, k) => page(pics.slice(0, k + 1).map((src, j) => `<div class="p" style="left:${pos[j][0]}px;top:${pos[j][1]}px;transform:rotate(${pos[j][2]}deg)"><img src="${src}"><div>${esc(caps[j] || '')}</div></div>`).join('') + '<div class="v"></div>', css));
+  },
+  timeline(u) {
+    const pts = clamp(u.points, 4).map(p => (typeof p === 'object' ? p : { year: String(p), label: '' }));
+    const n = Math.max(2, pts.length), xs = pts.map((_, i) => 260 + i * (1400 / (n - 1)));
+    const css = `${STAGE}.line{position:absolute;left:200px;top:520px;height:4px;background:#5fb4ff;box-shadow:0 0 18px #3a9bff,0 0 40px #3a9bff;border-radius:2px}
+.d{position:absolute;top:503px;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:#fff6d8;box-shadow:0 0 20px #ffd76a,0 0 50px #ffb020}
+.y{position:absolute;top:380px;width:420px;margin-left:-210px;text-align:center;font:800 86px M;color:#ffd76a;${GLOW}}
+.l{position:absolute;top:590px;width:400px;margin-left:-200px;text-align:center;font:400 42px/1.3 T;color:#e8eefc}`;
+    return pts.map((_, k) => page(`${BG}<div class="line" style="width:${xs[k] - 200}px"></div>` +
+      pts.slice(0, k + 1).map((p, j) => `<div class="d" style="left:${xs[j]}px"></div><div class="y" style="left:${xs[j]}px">${esc(p.year)}</div><div class="l" style="left:${xs[j]}px">${esc(p.label)}</div>`).join(''), css));
+  },
 };
+// shared look of the documentary kit
+const STAGE = 'body{background:#05070d}';
+const BG = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#1a2a4a 0%,#0a1020 48%,#020306 100%)"></div>' +
+  '<div style="position:absolute;inset:0;box-shadow:inset 0 0 300px rgba(0,0,0,.95)"></div>';
+const GLOW = 'text-shadow:0 2px 0 #8a5a10,0 4px 0 #6a4208,0 0 28px rgba(255,190,60,.75),0 0 70px rgba(255,150,30,.45),0 12px 30px rgba(0,0,0,.9)';
+const ENGRAVE = 'filter:grayscale(1) contrast(1.35) brightness(1.05) sepia(.18)';
+export const OPAQUE_UI = ['year', 'portrait', 'faceoff', 'prints', 'timeline'];
+
+// file → data: URL (images embedded so headless Chrome never misses a file:// path)
+export const dataUrl = f => (f && fs.existsSync(f)) ? `data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}` : '';
 
 // → [{png}] transparent states for one ui scene
 export function renderUi(ui, outDir) {

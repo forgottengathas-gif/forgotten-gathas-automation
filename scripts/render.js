@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { ROOT, log, writeWav } from './lib.js';
+import { OPAQUE_UI } from './ui.js';
 
 // GAP 0: scene cuts often fall mid-sentence; an added pause there made the voice sound stuck (owner, 2026-11-03)
 const FPS = 30, XF = 0.5, GAP = 0, W = 1920, H = 1080;
@@ -53,21 +54,24 @@ export function renderVideo(scenes, dir, { musicFiles = [], vcodec = ['libx264',
     sc.len = frames(sc.vo + GAP + (i < scenes.length - 1 ? XF : 0)) / FPS;
     const out = path.join(clipsDir, `c${String(i).padStart(3, '0')}.mp4`);
     // UI state times are needed for the chime track even when the clip already exists (resumed render)
-    if (sc.visual === 'ui' && sc.uiStates?.length) { const N0 = sc.uiStates.length, sp = Math.max(0.6, sc.len * 0.75); sc.uiTimes = sc.uiStates.map((_, k) => +(0.25 + k * sp / N0).toFixed(2)); }
+    const opaque = OPAQUE_UI.includes(sc.ui?.type);
+    const uiT = () => { const N0 = sc.uiStates.length, sp = Math.max(0.6, sc.len * 0.75); sc.uiTimes = sc.uiStates.map((_, k) => +((opaque ? 0 : 0.25) + k * sp / N0).toFixed(2)); };
+    if (sc.visual === 'ui' && sc.uiStates?.length) uiT();
     if (fs.existsSync(out)) return;
     const n = frames(sc.len);
     const card = '';
     if (sc.visual === 'ui' && sc.uiStates?.length) {
       // motion graphic: blurred, darkened story picture (slow push-in) + transparent UI states fading in one by one
-      const N = sc.uiStates.length, span = Math.max(0.6, sc.len * 0.75);
-      sc.uiTimes = sc.uiStates.map((_, k) => +(0.25 + k * span / N).toFixed(2));
+      const N = sc.uiStates.length;
+      uiT();
       let g = `[0:v]scale=${W * 1.2}:${H * 1.2}:force_original_aspect_ratio=increase:out_color_matrix=bt709,crop=${W * 1.2}:${H * 1.2},` +
         `zoompan=z='1.0+0.06*on/${n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${n}:s=${W}x${H}:fps=${FPS},` +
         (sc.ui?.type === 'text' ? 'eq=brightness=-0.12:saturation=1.05[b0];' : 'boxblur=18:2,eq=brightness=-0.32:saturation=0.8[b0];');
       sc.uiStates.forEach((_, k) => {
         g += `[${k + 1}:v]format=rgba,fade=t=in:st=${sc.uiTimes[k]}:d=0.3:alpha=1[u${k}];[b${k}][u${k}]overlay=0:0:enable='gte(t,${sc.uiTimes[k]})'[b${k + 1}];`;
       });
-      g += `[b${N}]format=yuv420p,${SET}[v]`;
+      // documentary-kit pages are opaque full frames → a slow push-in on the whole graphic (owner 2026-12-12)
+      g += `[b${N}]` + (opaque ? `zoompan=z='1.0+0.05*on/${n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=${FPS},` : '') + `format=yuv420p,${SET}[v]`;
       ff(['-loop', '1', '-i', sc.img, ...sc.uiStates.flatMap(p => ['-loop', '1', '-i', p]), '-filter_complex', g, '-map', '[v]',
         '-frames:v', String(n), '-r', String(FPS), '-c:v', ...vcodec, out + '.tmp.mp4']);
     } else if (sc.visual === 'ink' && sc.motion && fs.existsSync(sc.motion)) {
@@ -153,7 +157,7 @@ export function renderVideo(scenes, dir, { musicFiles = [], vcodec = ['libx264',
   // soft notification sound under each new UI state (our own synthesized chime: two sine partials, fast decay)
   const sfxF = path.join(dir, 'sfx.wav');
   const SR = 48000, events = [];
-  scenes.forEach((sc, i) => { if (sc.visual === 'ui' && sc.uiTimes && sc.ui?.type !== 'text' && sc.ui?.type !== 'doc') sc.uiTimes.forEach(t => events.push(sc.start + t)); });
+  scenes.forEach((sc, i) => { if (sc.visual === 'ui' && sc.uiTimes && ['whatsapp', 'call', 'bank', 'note'].includes(sc.ui?.type)) sc.uiTimes.forEach(t => events.push(sc.start + t)); });
   const pcm = new Int16Array(Math.ceil((total + 1) * SR));
   for (const t0 of events) {
     const s0 = Math.round(t0 * SR);

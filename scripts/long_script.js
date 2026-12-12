@@ -17,13 +17,23 @@ const SCENE_SHAPE = `"scenes":[{"text":"Hindi narration in Devanagari for this b
 exactly as in the look bible), what they do, where, period costume/armour/architecture of that exact era and region,
 light and mood; one main subject, wide or medium shot; no text, no gore",
 "place":"map only: the real place in ENGLISH (e.g. 'Haldighati, Rajasthan, India')",
-"ui":"ui only, one of {"type":"text","lines":["1-3 very short Hindi lines shown big, e.g. 18 जून 1576"]} |
+"ui":"ui only, one of {"type":"text","lines":["1-3 very short Hindi lines shown big"]} |
+{"type":"year","big":"a year or date in digits, e.g. 1576 or 18 जून 1576","label":"what happened, max 6 Hindi words"} |
+{"type":"portrait","name":"a person exactly as named in the look bible","role":"who they were, max 6 Hindi words"} |
+{"type":"faceoff","left":"look-bible name","right":"look-bible name","label":"बनाम or a 1-2 word clash label"} |
+{"type":"timeline","points":[{"year":"digits","label":"max 3 Hindi words"}] (2-4 points, in order)} |
+{"type":"prints","captions":["2-3 very short Hindi captions for the last pictures shown"]} |
 {"type":"doc","title":"heading of a historical letter / treaty / farman, in Hindi","lines":["2-4 short lines"],"highlight":"key words"}"}]`;
+// documentary kit (owner 2026-12-12): where each graphic fits
+const UI_GUIDE = 'Graphics ("ui"): "year" for a turning-point date; "portrait" the first time an important person enters; ' +
+  '"faceoff" when two rivals meet or clash; "timeline" when a few dated events follow each other; "prints" to recall ' +
+  'what we have seen so far before a turn; "doc" for a recorded letter/treaty/farman; "text" for one striking line. ';
+const UI_TYPES = ['text', 'doc', 'year', 'portrait', 'faceoff', 'timeline', 'prints'];
 
 function normScenes(d) {
   const scenes = (d.scenes || []).map(s => {
     let ui = s.ui && typeof s.ui === 'object' && s.ui.type ? s.ui : null;
-    if (ui && !['text', 'doc'].includes(ui.type)) ui = null;
+    if (ui && !UI_TYPES.includes(ui.type)) ui = null;
     const v = String(s.visual || '').toLowerCase();
     const visual = ui && v !== 'map' ? 'ui' : v.includes('map') && s.place ? 'map' : 'ink';
     return {
@@ -67,7 +77,7 @@ async function writeChapter(topic, plan, i, prevTail) {
   const ask = `${NARRATOR}\n\nVideo: ${topic.topic}. Era: ${plan.era}. Look bible + plan: ${JSON.stringify(plan)}\n` +
     `Write ${what} in Hindi — about ${target} words, ${Math.max(3, Math.round(target / 26))} scenes. ` +
     `Most scenes are "ink" pictures. Add a "map" scene where a place, march or border matters (at most 2 per chapter) ` +
-    `and a "ui" scene for a date, a number worth showing big, or a recorded letter/treaty (at most 2 per chapter). ` +
+    `and 2-3 "ui" graphic scenes per chapter. ${UI_GUIDE}Vary the graphic types across chapters. ` +
     `Picture prompts must name the historical figures exactly as in the look bible and match ${plan.era}. ` +
     (prevTail ? `It continues right after: "${prevTail}". Flow on naturally, don't recap. ` : '') +
     (isLast ? `This is the final chapter: land the ending (${plan.ending}), one line on why this gatha matters today, ` +

@@ -17,7 +17,8 @@ import { makeShorts } from './shorts.js';
 import { writeLongScript } from './long_script.js';
 import { renderVideo, preflight, dur } from './render.js';
 import { folder, list, uploadFile, QUEUE } from './drive.js';
-import { renderUi } from './ui.js';
+import { renderUi, dataUrl } from './ui.js';
+import { makeKit, readyState } from './kit.js';
 import { spokenHindi } from './hindi_numbers.js';
 
 const args = process.argv.slice(2);
@@ -174,11 +175,28 @@ async function step(r) {
       for (let k = i; k < all.length; k++) if (all[k].visual === 'ink' && fs.existsSync(imgOf(k))) return imgOf(k);
       return path.join(dir, 'thumb_bg.jpg');
     };
+    // documentary kit (owner 2026-12-12): portraits/face-offs use the character reference portraits, prints use the
+    // last pictures already shown; anything missing falls back to a big text card, never a broken graphic
+    const looks = s.script.plan?.characters || [];
+    const refFor = nm => { const k = looks.findIndex(c => c.name && nm && (String(nm).includes(c.name) || c.name.includes(String(nm))));
+      const f = path.join(dir, `ref_${k}.jpg`); return k >= 0 && fs.existsSync(f) ? f : null; };
+    const prevPics = i => { const out = []; for (let k = i - 1; k >= 0 && out.length < 3; k--) if (all[k].visual === 'ink' && fs.existsSync(imgOf(k))) out.unshift(imgOf(k)); return out; };
+    const nameOf = v => typeof v === 'object' ? v?.name : v;
+    const kitUi = (u, i) => {
+      if (u.type === 'portrait') { const f = refFor(u.name); return f ? { ...u, img: dataUrl(f) } : { type: 'text', lines: [u.name, u.role].filter(Boolean) }; }
+      if (u.type === 'faceoff') {
+        const [a, b] = [nameOf(u.left), nameOf(u.right)];
+        const fa = refFor(a) || pic(i), fb = refFor(b) || pic(i);
+        return { ...u, left: { name: a, img: dataUrl(fa) }, right: { name: b, img: dataUrl(fb) } };
+      }
+      if (u.type === 'prints') { const p = prevPics(i); return p.length >= 2 ? { ...u, imgs: p.map(dataUrl) } : { type: 'text', lines: (u.captions || []).slice(0, 2) }; }
+      return u;
+    };
     const sc = all.map((x, i) => {
       const n = String(i).padStart(3, '0');
       let uiStates = null;
       if (x.visual === 'ui') {
-        try { uiStates = renderUi(x.ui, path.join(dir, `ui${n}`)); } catch (e) { log('ui', i, 'failed → picture instead:', e.message.slice(0, 100)); }
+        try { x.ui = kitUi(x.ui, i); uiStates = renderUi(x.ui, path.join(dir, `ui${n}`)); } catch (e) { log('ui', i, 'failed → picture instead:', e.message.slice(0, 100)); }
       }
       const mapDir = path.join(dir, `map${n}`);
       const isMap = x.visual === 'map' && fs.existsSync(path.join(mapDir, 'f0149.png'));
@@ -265,6 +283,14 @@ async function step(r) {
         `वहाँ बताया गया है। दृश्य AI से बने चित्र हैं (कलात्मक पुनर्निर्माण), असली तस्वीरें नहीं।`,
     };
     fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
+    // owner 2026-12-12: no auto-upload — video + full upload kit go to Drive "Forgotten Gathas Ready" (DELIVERY=auto = old queue)
+    if (String(env.DELIVERY || 'kit') !== 'auto') {
+      await makeKit(dir, s, meta);
+      s.stage = 'done'; s.queuedAt = new Date().toISOString(); save(r);
+      for (const f of fs.readdirSync(dir)) if (!['state.json', 'script.json'].includes(f)) fs.rmSync(path.join(dir, f), { recursive: true, force: true });
+      log('UPLOAD KIT READY in Google Drive → Forgotten Gathas Ready:', meta.title);
+      return 'kit';
+    }
     const qid = await folder(QUEUE);
     const have = (await list(qid)).filter(f => f.appProperties?.run === s.id).map(f => f.name);
     const files = [['final.mp4', 'video/mp4'], ['thumb.jpg', 'image/jpeg'], ['meta.json', 'application/json']];
@@ -287,7 +313,20 @@ async function step(r) {
 async function main() {
   if (args[0] === 'status') { const c = currentRun(); console.log(c ? `${path.basename(c.dir)}: ${c.s.stage}` : 'no open run'); return; }
   let r = currentRun();
-  if (!r && !DRY && env.DRIVE_REFRESH_TOKEN) {
+  if (!r && !DRY && env.DRIVE_REFRESH_TOKEN && String(env.DELIVERY || 'kit') !== 'auto') {
+    // kits wait until the owner uploads + deletes them; a full Drive must never break a run silently
+    const st = await readyState();
+    const max = Number(env.READY_MAX || 5);
+    log(`upload kits waiting in Drive: ${st.kits}/${max}` + (st.freeGB != null ? `, Drive free ${st.freeGB.toFixed(1)} GB` : ''));
+    if (st.kits >= max || (st.freeGB != null && st.freeGB < 2.5)) {
+      const why = st.kits >= max ? `${st.kits} videos are waiting in "Forgotten Gathas Ready"` : `only ${st.freeGB.toFixed(1)} GB free in Google Drive`;
+      log(`PAUSED: ${why}. Upload them and delete their folders, then making continues by itself.`);
+      // failing the first run of the day makes GitHub email the owner (no other alert channel needed)
+      if (new Date().getUTCHours() < 3) { console.error(`ACTION NEEDED: ${why} — upload + delete them in Drive.`); process.exit(1); }
+      return;
+    }
+  }
+  if (!r && !DRY && env.DRIVE_REFRESH_TOKEN && String(env.DELIVERY || 'kit') === 'auto') {
     const ready = new Set((await list(await folder(QUEUE))).filter(f => f.appProperties?.kind === 'final.mp4').map(f => f.appProperties.run)).size;
     if (ready >= BUFFER) { log(`buffer full: ${ready} videos ready in Drive (target ${BUFFER}) → nothing to make`); return; }
     log(`buffer ${ready}/${BUFFER} → making the next video`);

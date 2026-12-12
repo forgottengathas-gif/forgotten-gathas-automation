@@ -20,13 +20,16 @@ async function token() {
 const H = async (extra = {}) => ({ authorization: `Bearer ${await token()}`, ...extra });
 const q = s => encodeURIComponent(s);
 
-export async function folder(name) {
-  const f = await httpJson(`${API}/files?q=${q(`name='${name}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id)`, { headers: await H() });
+export async function folder(name, parentId = null) {
+  const nm = String(name).replace(/'/g, "\\'");
+  const f = await httpJson(`${API}/files?q=${q(`name='${nm}' and mimeType='application/vnd.google-apps.folder' and trashed=false` + (parentId ? ` and '${parentId}' in parents` : ''))}&fields=files(id)`, { headers: await H() });
   if (f.files[0]) return f.files[0].id;
   const c = await httpJson(`${API}/files?fields=id`, { method: 'POST', headers: await H({ 'content-type': 'application/json' }),
-    body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder' }) });
+    body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', ...(parentId ? { parents: [parentId] } : {}) }) });
   return c.id;
 }
+// owner 2026-12-12: no auto-upload; every finished video + its upload kit waits here for the owner
+export const READY = 'Forgotten Gathas Ready';
 export const QUEUE = 'Forgotten Gathas Queue';
 export const PUBLISHED = 'Forgotten Gathas Published';
 
@@ -77,6 +80,12 @@ export async function download(fileId, localPath) {
 export async function move(fileId, fromId, toId, appProperties) {
   await httpJson(`${API}/files/${fileId}?addParents=${toId}&removeParents=${fromId}&fields=id`, {
     method: 'PATCH', headers: await H({ 'content-type': 'application/json' }), body: JSON.stringify(appProperties ? { appProperties } : {}),
+  });
+}
+
+export async function setName(fileId, name) {
+  await httpJson(`${API}/files/${fileId}?fields=id`, {
+    method: 'PATCH', headers: await H({ 'content-type': 'application/json' }), body: JSON.stringify({ name }),
   });
 }
 
