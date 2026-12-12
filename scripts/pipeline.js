@@ -192,6 +192,28 @@ async function step(r) {
       if (u.type === 'prints') { const p = prevPics(i); return p.length >= 2 ? { ...u, imgs: p.map(dataUrl) } : { type: 'text', lines: (u.captions || []).slice(0, 2) }; }
       return u;
     };
+    // safety net: a script written before the kit (or one where the AI chose no kit graphics) still gets some —
+    // a year card for every big-text card with a year, and a portrait the first time each main person is named
+    const KIT = ['year', 'portrait', 'faceoff', 'timeline', 'prints'];
+    if (all.filter(x => KIT.includes(x.ui?.type)).length < 3) {
+      for (const x of all) {
+        const ln = (x.ui?.type === 'text' && x.ui.lines) || [];
+        const yr = ln.join(' ').match(/\b(1\d{3}|[2-9]\d{2}|20[0-2]\d)\b/);
+        if (yr) x.ui = { type: 'year', big: ln.find(l => l.includes(yr[1])) || yr[1], label: ln.find(l => !l.includes(yr[1])) || '' };
+        // a name card ("पृथ्वीराज चौहान" / "चाहमान सम्राट") becomes that person's portrait
+        else if (ln.length && ln.length <= 2 && refFor(ln[0]) && ln[0].length < 30) x.ui = { type: 'portrait', name: ln[0], role: ln[1] || '' };
+      }
+      let added = 0;
+      looks.forEach((c, k) => {
+        if (added >= 3 || !c.name || !fs.existsSync(path.join(dir, `ref_${k}.jpg`))) return;
+        const key = [c.name, c.name.split(/[\s(/]/)[0]].filter(w => w.length >= 3);
+        const i = all.findIndex((x, j) => j > 0 && x.visual === 'ink' && key.some(w => x.text.includes(w)) && all[j - 1].visual !== 'ui' && all[j + 1]?.visual !== 'ui');
+        if (i < 0) return;
+        all[i] = { ...all[i], visual: 'ui', ui: { type: 'portrait', name: c.name.split(/\s*[(/]/)[0].trim(), role: /[a-z]/i.test(c.role || '') ? '' : c.role } };
+        added++;
+      });
+      log(`kit safety net: ${all.filter(x => KIT.includes(x.ui?.type)).length} documentary graphics`);
+    }
     const sc = all.map((x, i) => {
       const n = String(i).padStart(3, '0');
       let uiStates = null;
