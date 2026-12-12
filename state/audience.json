@@ -1,48 +1,48 @@
 {
-  "at": "2026-12-10T19:37:39.895Z",
+  "at": "2026-12-12T01:56:44.393Z",
   "channels": [
-    "kwy true tale",
-    "Story Plug Studio",
-    "DOCUMENTARY INDUSTRIES",
-    "Itihaas Ki Kahani 100",
-    "info ka godaam"
+    "Aakash Tatawat",
+    "DARK DISOM",
+    "Gyanwood",
+    "AG FACT            ",
+    "The India Story"
   ],
   "wants": [
     {
-      "topic": "Nostalgic Everyday Indian Life & Social History (100 Years Ago / 1920s-1970s)",
-      "evidence": "Story Plug Studio's '100 साल पहले की सर्दी' (971x) and Itihaas Ki Kahani 100's '1920 की सर्दी' (27,434x) and '1970 में 10 रुपये' (284x)",
+      "topic": "Forgotten Tribal Freedom Fighters & Regional Heroes",
+      "evidence": "Dark Disom's videos on Birsa Munda (vsNormal 927.2, 2.3M views), Sidho-Kanho Murmu (vsNormal 391.31), and Tilka Manjhi (vsNormal 24.21) drastically outperformed normal channel views.",
       "strength": 10
     },
     {
-      "topic": "Comprehensive 'Mega Documentaries' covering full origin-to-destruction timelines of Indian institutions and eras",
-      "evidence": "kwy true tale's 'Complete history of India' (9.33x) & 'Nalanda university creation to destruction' (7.93x); Itihaas Ki Kahani 100's Indus Valley complete history (635x)",
+      "topic": "Prehistoric Origins & Deep Social History of India",
+      "evidence": "Aakash Tatawat's 'Human Evolution' (vsNormal 268.81, 1.15M views) and 'Origin of Caste' (vsNormal 108.25, 368k views) massively beat channel medians.",
       "strength": 9
     },
     {
-      "topic": "Forgotten Indian Philosophies, Lost Religions & Unspoken Social History Origins",
-      "evidence": "DOCUMENTARY INDUSTRIES' 'Story Of Charvaka Philosophy' (69.28x) and 'Untold Origin Of Caste System' (18.18x)",
+      "topic": "Historical & Archaeological Evidence of Sacred Sites & Epics",
+      "evidence": "Gyanwood's videos on Mahabharata historical evidence (vsNormal 4.48) and Badrinath Temple origins (vsNormal 4.97) drove high viewer engagement.",
       "strength": 8
     },
     {
-      "topic": "Deep-dive Regional Indian History and Cultural Roots",
-      "evidence": "info ka godaam's Punjab History video beating channel average by 6.96x compared to generic foreign travel logs",
+      "topic": "Royal Heists, Lost Treasures & Colonial Era Crimes",
+      "evidence": "The India Story's 1925 Deogarh Train Robbery (vsNormal 17.94) and AG Fact's ancient treasure videos (vsNormal 113.81).",
       "strength": 7
     }
   ],
   "gaps": [
-    "Granular military strategy and tactical breakdowns of ancient and medieval Indian battles (e.g., Ahom-Mughal, Battle of Rajasthan)",
-    "Everyday economic life under specific Indian empires (what commoners ate, earned, and bought during Mauryan or Chola rule)",
-    "Lesser-known local freedom struggle movements and tribal uprisings (e.g., Santhal rebellion, Paika rebellion) framed through high-production storytelling"
+    "In-depth 2D animated/cinematic documentaries on forgotten tribal uprisings (Santhal Rebellion, Kol Revolt, Bhumij Revolt) beyond brief summaries.",
+    "Objective, evidence-based historical analysis of ancient Indian trade, early economics, and social caste evolution without political bias.",
+    "Lesser-known colonial-era royal scandals, secret dacoit alliances, and forgotten princely state histories."
   ],
   "saturated": [
-    "Generic human evolution/prehistoric human documentaries without a strong Indian cultural hook",
-    "Foreign history topics with no Indian connection (Ancient China, New Zealand, Syria)",
-    "Dry law and legal history listicles ('50 Laws of India')"
+    "Everyday object/food commodity histories (History of Shilajit, History of Potato, History of Salt).",
+    "Generic non-Indian world history topics (Great Wall of China, General Egypt/Tutankhamun overviews).",
+    "Modern tech and futuristic speculative content on history channels (China 2050, Spacecraft science)."
   ],
   "title_patterns": [
-    "Nostalgic Time Hook: '[Year] में [Everyday Scenario] लोग कैसे रहते थे? / [100 साल पहले] की [Season/Event]'",
-    "Definitive Timeline Hook: '[Topic] की पूरी कहानी - Creation to Destruction | Complete History'",
-    "Untold Origin/Taboo Hook: 'भारत का पुराना [Religion/System] कैसे खत्म हो गया? | The Untold Origin Of [Concept]'",
-    "Economic Relatability Hook: '[Year] में [Money Amount] रुपये में कितना सामान आता था?'"
+    "[Hero Name]: [Honorific/Epithet] | Untold Story / Full Documentary",
+    "[Core Question]? | [Prehistoric Era] से [Modern Era] तक भारत का इतिहास",
+    "क्या [Epic/Event] सच में हुआ था? | ऐतिहासिक सबूत और रिसर्च",
+    "[Year] की वो काली रात: [Hook/Mystery] | [Location/Event] का रहस्य"
   ]
 }
