@@ -305,8 +305,8 @@ async function step(r) {
         `वहाँ बताया गया है। दृश्य AI से बने चित्र हैं (कलात्मक पुनर्निर्माण), असली तस्वीरें नहीं।`,
     };
     fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
-    // owner 2026-12-12: no auto-upload — video + full upload kit go to Drive "Forgotten Gathas Ready" (DELIVERY=auto = old queue)
-    if (String(env.DELIVERY || 'kit') !== 'auto') {
+    // DELIVERY=kit: video + upload kit in Drive "Forgotten Gathas Ready" instead of posting (owner switched back to auto-posting 2026-12-12)
+    if (String(env.DELIVERY || 'auto') !== 'auto') {
       await makeKit(dir, s, meta);
       s.stage = 'done'; s.queuedAt = new Date().toISOString(); save(r);
       for (const f of fs.readdirSync(dir)) if (!['state.json', 'script.json'].includes(f)) fs.rmSync(path.join(dir, f), { recursive: true, force: true });
@@ -335,7 +335,7 @@ async function step(r) {
 async function main() {
   if (args[0] === 'status') { const c = currentRun(); console.log(c ? `${path.basename(c.dir)}: ${c.s.stage}` : 'no open run'); return; }
   let r = currentRun();
-  if (!r && !DRY && env.DRIVE_REFRESH_TOKEN && String(env.DELIVERY || 'kit') !== 'auto') {
+  if (!r && !DRY && env.DRIVE_REFRESH_TOKEN && String(env.DELIVERY || 'auto') !== 'auto') {
     // kits wait until the owner uploads + deletes them; a full Drive must never break a run silently
     const st = await readyState();
     const max = Number(env.READY_MAX || 5);
@@ -348,7 +348,7 @@ async function main() {
       return;
     }
   }
-  if (!r && !DRY && env.DRIVE_REFRESH_TOKEN && String(env.DELIVERY || 'kit') === 'auto') {
+  if (!r && !DRY && env.DRIVE_REFRESH_TOKEN && String(env.DELIVERY || 'auto') === 'auto') {
     const ready = new Set((await list(await folder(QUEUE))).filter(f => f.appProperties?.kind === 'final.mp4').map(f => f.appProperties.run)).size;
     if (ready >= BUFFER) { log(`buffer full: ${ready} videos ready in Drive (target ${BUFFER}) → nothing to make`); return; }
     log(`buffer ${ready}/${BUFFER} → making the next video`);

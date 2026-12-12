@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, env, log } from './lib.js';
-import { folder, list, download, setProps, PUBLISHED } from './drive.js';
+import { folder, list, download, setProps, remove, PUBLISHED } from './drive.js';
 import { upload, api } from './yt.js';
 import { publishFacebookReel, publishInstagramReel, publishFacebookStory, publishInstagramStory } from './social.js';
 
@@ -43,13 +43,20 @@ await download(f.id, local);
 const p = { ...f.appProperties };
 const mark = async extra => { Object.assign(p, extra); await setProps(f.id, extra); };
 const link = `https://youtu.be/${videoId}`;
-const tags = '#shorts #इतिहास #historyinhindi #indianhistory #forgottengathas';
+// SEO (owner 2026-12-12): the Short borrows the long video's SEO tags + hashtags, so both rank for the same searches
+let seoTags = [], seoHash = [];
+try {
+  const sn = (await api(`videos?part=snippet&id=${videoId}`)).items?.[0]?.snippet || {};
+  seoTags = (sn.tags || []).slice(0, 12);
+  seoHash = [...new Set((sn.description || '').match(/#[^\s#]+/g) || [])].filter(h => !/shorts/i.test(h)).slice(0, 3);
+} catch { /* defaults below */ }
+const tags = ['#shorts', ...seoHash, '#इतिहास', '#historyinhindi', '#forgottengathas'].filter((x, i, a) => a.indexOf(x) === i).join(' ');
 const caption = `${m.title}\n\nपूरी गाथा देखिए YouTube पर: Forgotten Gathas (@forgottengathas)\n\n${tags}`;
 
 if (on('YT_ENABLED') && !p.ytShort) {
   try {
     const v = await upload(local, { title: `${m.title} #shorts`.slice(0, 100), privacy: 'public', categoryId: '27',
-      description: `${m.title}\n\nपूरी गाथा यहाँ देखिए: ${link}\n\n${tags}`, tags: ['इतिहास', 'history in hindi', 'indian history', 'shorts'],
+      description: `${m.title}\n\nपूरी गाथा यहाँ देखिए: ${link}\n\n${tags}`, tags: [...seoTags, 'इतिहास', 'history in hindi', 'indian history', 'shorts'],
       synthetic: String(env.YT_SYNTHETIC ?? 'true').toLowerCase() === 'true' });
     await mark({ ytShort: v.id }); log('YOUTUBE SHORT https://youtube.com/shorts/' + v.id);
   } catch (e) { log('youtube short failed:', e.message.slice(0, 200)); }
@@ -75,4 +82,10 @@ if (f.appProperties.kind === 'short0.mp4') {
 const tries = Number(p.tries || 0) + 1;
 const done = ['YT_ENABLED:ytShort', 'FB_ENABLED:fbReel', 'IG_ENABLED:igReel'].every(x => { const [k, v] = x.split(':'); return !on(k) || p[v]; });
 await mark(done || tries >= 3 ? { postedShort: p.ytShort || p.fbReel || p.igReel || 'failed', postedAt: new Date().toISOString(), tries: String(tries) } : { tries: String(tries) });
+// owner 2026-12-12: posted → gone from Drive at once (shorts.json goes with the last Short of that video)
+if (done || tries >= 3) {
+  await remove(f.id);
+  if (!mine.some(x => isShort(x) && x.id !== f.id && !x.appProperties.postedShort)) await remove(metaF.id);
+  log('Short deleted from Drive after posting');
+}
 fs.rmSync(tmp, { recursive: true, force: true });

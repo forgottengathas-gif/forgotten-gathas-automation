@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { ROOT, env, log } from './lib.js';
 import { folder, list, download, move, remove, usage, QUEUE, PUBLISHED } from './drive.js';
 import { upload, setThumbnail, api, ensurePlaylist, addToPlaylist } from './yt.js';
+import { seoPack } from './seo.js';
 import { publishFacebookVideo, publishFacebookReel, publishInstagramReel, publishFacebookStory, publishInstagramStory } from './social.js';
 
 const FORCE = process.argv.includes('--force');
@@ -66,7 +67,9 @@ let videoId = already?.id;
 // a record without a YouTube id = YouTube must be (re)done; other platforms already posted are kept (no duplicates)
 if (!already?.id) {
   for (const k of ['final.mp4', 'thumb.jpg', 'meta.json', 'reel.mp4']) if (files[k]) await download(files[k].id, path.join(tmp, k));
-  const meta = JSON.parse(fs.readFileSync(path.join(tmp, 'meta.json'), 'utf8'));
+  let meta = JSON.parse(fs.readFileSync(path.join(tmp, 'meta.json'), 'utf8'));
+  // SEO agent (owner 2026-12-12): searched keywords → title, description, tags, hashtags; FB/IG reuse the result
+  if (!meta.seo) { meta = await seoPack(meta); fs.writeFileSync(path.join(tmp, 'meta.json'), JSON.stringify(meta, null, 2)); }
   // preflight on the downloaded copy
   const d = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(tmp, 'final.mp4')]).toString());
   if (Math.abs(d - meta.duration) > 3) throw new Error(`downloaded video length ${d} ≠ ${meta.duration}`);
@@ -145,7 +148,13 @@ if (false) {
   }
   const all = rj(uploadsFile, []); Object.assign(all.find(u => u.run === run), rec); wj(uploadsFile, all);
 }
+// owner 2026-12-12: nothing stays saved in Drive — the long video's files go the moment it is posted; only the
+// Shorts wait (in Published) until publish_shorts.js posts them, and each Short is deleted right after its post
 const props = { publishedAt: new Date().toISOString(), videoId };
-for (const f of Object.values(files)) await move(f.id, qid, pid, props);
+for (const f of Object.values(files)) {
+  const k = f.appProperties?.kind || '';
+  if (/^short\d\.mp4$/.test(k) || k === 'shorts.json') await move(f.id, qid, pid, props);
+  else await remove(f.id);
+}
 fs.rmSync(tmp, { recursive: true, force: true });
-log('moved to Published; Drive copy is deleted 1 day after YouTube confirms processing');
+log('posted → long video deleted from Drive; its Shorts wait until they are posted');

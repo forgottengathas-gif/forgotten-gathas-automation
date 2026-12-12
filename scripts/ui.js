@@ -187,6 +187,22 @@ const GLOW = 'text-shadow:0 2px 0 #8a5a10,0 4px 0 #6a4208,0 0 28px rgba(255,190,
 const ENGRAVE = 'filter:grayscale(1) contrast(1.35) brightness(1.05) sepia(.18)';
 export const OPAQUE_UI = ['year', 'portrait', 'faceoff', 'prints', 'timeline'];
 
+// Any Hindi text that goes on video is drawn by Chrome (owner 2026-12-12: the runner's FFmpeg/libass breaks conjuncts
+// and matras — "निर्माण" came out as "नर्िमाण", "दुर्ग" as "दुरग"). Transparent PNG of w×h with the body HTML.
+export function textPng(body, css, png, w, h) {
+  if (fs.existsSync(png)) return png;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${fontCss()}*{margin:0;box-sizing:border-box}` +
+    `html,body{width:${w}px;height:${h}px;overflow:hidden;background:transparent}${css}</style></head><body>${body}</body></html>`;
+  const f = png.replace(/\.png$/, '.html');
+  fs.writeFileSync(f, html);
+  execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-sandbox', '--default-background-color=00000000',
+    `--window-size=${w},${h}`, `--screenshot=${path.resolve(png)}`, '--virtual-time-budget=1000', pathToFileURL(path.resolve(f)).href], { stdio: 'ignore' });
+  fs.unlinkSync(f);
+  if (!fs.existsSync(png)) throw new Error('text screenshot failed');
+  return png;
+}
+export { esc as escHtml };
+
 // file → data: URL (images embedded so headless Chrome never misses a file:// path)
 export const dataUrl = f => (f && fs.existsSync(f)) ? `data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}` : '';
 

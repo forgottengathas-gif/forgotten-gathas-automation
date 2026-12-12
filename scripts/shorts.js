@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT, aiJson, log } from './lib.js';
+import { textPng, escHtml } from './ui.js';
 
 const MAX = 44, MIN = 25;
 const assTime = t => { const cs = Math.max(0, Math.round(t * 100)); return `${Math.floor(cs / 360000)}:${String(Math.floor(cs / 6000) % 60).padStart(2, '0')}:${String(Math.floor(cs / 100) % 60).padStart(2, '0')}.${String(cs % 100).padStart(2, '0')}`; };
@@ -44,31 +45,34 @@ export async function makeShorts(dir, script, scenes, count = 4) {
     while (b + 1 < scenes.length && scenes[b + 1].start + scenes[b + 1].vo - scenes[a].start <= MAX - 0.6 && scenes[b].start + scenes[b].vo - scenes[a].start < MIN + 5) b++;
     const start = scenes[a].start, dur = Math.min(MAX, scenes[b].start + scenes[b].vo + 0.6 - start);
     if (dur < MIN) { log(`short ${k + 1} skipped: only ${dur.toFixed(0)} s`); continue; }
-    // captions: each scene's words in chunks of 4, spread over that scene's spoken time
-    const ev = [];
+    // captions: each scene's words in chunks of 4, spread over that scene's spoken time. Every text is a PNG drawn by
+    // Chrome (correct Hindi shaping) and overlaid at its time — never libass (it broke matras on the runner).
+    const cdir = path.join(dir, `sh${k}`); fs.mkdirSync(cdir, { recursive: true });
+    const caps = [];
     for (let i = a; i <= b; i++) {
       const words = scenes[i].text.split(/\s+/).filter(Boolean), chunks = [];
       for (let w = 0; w < words.length; w += 4) chunks.push(words.slice(w, w + 4).join(' '));
       if (chunks.length > 1 && chunks.at(-1).split(' ').length < 2) chunks.splice(-2, 2, chunks.at(-2) + ' ' + chunks.at(-1));
       const t0 = scenes[i].start - start + 0.15, per = (scenes[i].vo - 0.2) / chunks.length;
-      chunks.forEach((c, j) => ev.push(`Dialogue: 0,${assTime(t0 + j * per)},${assTime(Math.min(dur, t0 + (j + 1) * per))},Cap,,0,0,0,,${assEsc(c)}`));
+      chunks.forEach((c, j) => caps.push({ t: t0 + j * per, e: Math.min(dur, t0 + (j + 1) * per), text: c }));
     }
-    const ass = `[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\n\n[V4+ Styles]\n` +
-      `Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n` +
-      `Style: Hook,Mukta ExtraBold,110,&H0040D5FF,&H0040D5FF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,8,3,8,70,70,280,1\n` +
-      `Style: Cap,Mukta ExtraBold,80,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,7,2,8,70,70,1330,1\n` +
-      `Style: Tag,Mukta ExtraBold,50,&H0090D8F0,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,5,1,2,60,60,240,1\n\n` +
-      `[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n` +
-      `Dialogue: 1,0:00:00.00,${assTime(dur)},Hook,,0,0,0,,${assEsc(sh.hook)}\n` + ev.join('\n') + '\n' +
-      `Dialogue: 1,0:00:00.00,${assTime(dur)},Tag,,0,0,0,,पूरी गाथा YouTube पर — Forgotten Gathas ▶\n`;
-    fs.writeFileSync(path.join(dir, `short${k}.ass`), ass);
+    const OUT = 'text-shadow:-5px -5px 0 #000,5px -5px 0 #000,-5px 5px 0 #000,5px 5px 0 #000,0 6px 0 #000,0 8px 18px rgba(0,0,0,.8)';
+    const frame = textPng(`<div class="h">${escHtml(sh.hook)}</div><div class="g">पूरी गाथा YouTube पर — Forgotten Gathas ▶</div>`,
+      `.h{position:absolute;left:60px;right:60px;top:250px;text-align:center;font:800 104px/1.2 M;color:#ffd540;${OUT}}` +
+      `.g{position:absolute;left:0;right:0;bottom:220px;text-align:center;font:800 48px M;color:#f0d890;${OUT}}`, path.join(cdir, 'frame.png'), 1080, 1920);
+    const capPng = caps.map((c, j) => textPng(`<div class="c">${escHtml(c.text)}</div>`,
+      `.c{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 60px;font:800 78px/1.25 M;color:#fff;${OUT}}`,
+      path.join(cdir, `c${j}.png`), 1080, 320));
+    let g = `[0:v]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:2,eq=brightness=-0.25[bg];` +
+      `[b]scale=1080:-2[fg];[bg][fg]overlay=0:(H-h)/2-60[s0];[s0][1:v]overlay=0:0[t0];`;
+    caps.forEach((c, j) => { g += `[t${j}][${j + 2}:v]overlay=0:1290:enable='between(t,${c.t.toFixed(2)},${c.e.toFixed(2)})'[t${j + 1}];`; });
+    g += `[t${caps.length}]format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[v]`;
+    fs.writeFileSync(path.join(dir, `short${k}.filter`), g);
     const outF = `short${k}.mp4`;
-    // run ffmpeg inside the run folder so the subtitles filter gets short relative paths (no drive-letter escaping)
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', start.toFixed(2), '-t', dur.toFixed(2), '-i', 'final.mp4', '-filter_complex',
-      `[0:v]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:2,eq=brightness=-0.25[bg];` +
-      `[b]scale=1080:-2[fg];[bg][fg]overlay=0:(H-h)/2-60,subtitles=short${k}.ass:fontsdir=fonts,format=yuv420p,` +
-      `setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[v]`,
-      '-map', '[v]', '-map', '0:a', '-r', '30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-c:a', 'aac', '-b:a', '160k',
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', start.toFixed(2), '-t', dur.toFixed(2), '-i', 'final.mp4',
+      '-loop', '1', '-i', path.relative(dir, frame), ...capPng.flatMap(p => ['-loop', '1', '-i', path.relative(dir, p)]),
+      '-/filter_complex', `short${k}.filter`,
+      '-map', '[v]', '-map', '0:a', '-t', dur.toFixed(2), '-r', '30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-c:a', 'aac', '-b:a', '160k',
       '-af', 'afade=t=out:st=' + (dur - 0.8).toFixed(2) + ':d=0.8', '-movflags', '+faststart', `short${k}.tmp.mp4`], { cwd: dir, stdio: 'inherit' });
     fs.renameSync(path.join(dir, `short${k}.tmp.mp4`), path.join(dir, outF));
     out.push({ file: outF, title: String(sh.title).slice(0, 90), hook: sh.hook, start, dur });

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { ROOT, log, writeWav } from './lib.js';
-import { OPAQUE_UI } from './ui.js';
+import { OPAQUE_UI, textPng, escHtml } from './ui.js';
 
 // GAP 0: scene cuts often fall mid-sentence; an added pause there made the voice sound stuck (owner, 2026-11-03)
 const FPS = 30, XF = 0.5, GAP = 0, W = 1920, H = 1080;
@@ -25,7 +25,6 @@ const assText = t => String(t).replace(/[{}\\]/g, '').replace(/\n/g, ' ');
 function writeAss(file, scenes, starts) {
   const ev = [];
   scenes.forEach((sc, i) => {
-    if (sc.chapterTitle) ev.push(`Dialogue: 1,${assTime(sc.start + 0.3)},${assTime(sc.start + 4.2)},Chapter,,0,0,0,,{\\fad(500,500)}${assText(sc.chapterTitle)}`);
     if (!SUBS || sc.ui?.type === 'text') return;   // big on-screen text already says it
     // 2-line max chunks of ~7 words, timed by their share of the scene's characters
     const words = sc.text.split(/\s+/).filter(Boolean), chunks = [];
@@ -141,7 +140,23 @@ export function renderVideo(scenes, dir, { musicFiles = [], vcodec = ['libx264',
   fs.mkdirSync(path.join(dir, 'fonts'), { recursive: true });
   for (const f of fs.readdirSync(path.join(ROOT, 'fonts')).filter(f => f.endsWith('.ttf'))) fs.copyFileSync(path.join(ROOT, 'fonts', f), path.join(dir, 'fonts', f));
   // relative paths + cwd = no Windows drive-letter escaping inside the filter
-  ff(['-i', 'video_raw.mp4', '-vf', `vignette=PI/6,subtitles=subs.ass:fontsdir=fonts,format=yuv420p,${SET}`, '-c:v', ...vcodec, 'video.mp4'], dir);
+  // chapter titles (owner 2026-12-12: no white-on-box card, and libass broke the Hindi on the runner): a gold glowing
+  // title with thin rules, drawn by Chrome, faded in/out over the picture
+  const cards = scenes.filter(sc => sc.chapterTitle).map((sc, k) => ({ t: sc.start + 0.3, png: textPng(
+    `<div class="w"><div class="r"></div><div class="c">${escHtml(sc.chapterTitle)}</div><div class="r"></div></div>`,
+    `.w{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:26px;` +
+    `padding:60px 0;background:radial-gradient(ellipse at center,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 70%)}` +
+    `.c{max-width:1500px;text-align:center;font:400 92px/1.3 T;color:#ffe6a8;text-shadow:0 0 18px rgba(255,190,80,.85),0 0 46px rgba(255,150,40,.5),0 4px 10px #000}` +
+    `.r{width:520px;height:3px;background:linear-gradient(90deg,transparent,#e8b44c,transparent)}`,
+    path.join(dir, `chapter${k}.png`), W, H) }));
+  const ins = cards.flatMap(c => ['-loop', '1', '-t', '3.9', '-i', path.basename(c.png)]);
+  let g = '[0:v]vignette=PI/6' + (SUBS ? ',subtitles=subs.ass:fontsdir=fonts' : '') + '[v0]';
+  cards.forEach((c, k) => {
+    g += `;[${k + 1}:v]format=rgba,fade=in:st=0:d=0.5:alpha=1,fade=out:st=3.4:d=0.5:alpha=1,setpts=PTS-STARTPTS+${c.t.toFixed(2)}/TB[c${k}]` +
+      `;[v${k}][c${k}]overlay=0:0:eof_action=pass[v${k + 1}]`;
+  });
+  g += `;[v${cards.length}]format=yuv420p,${SET}[vo]`;
+  ff(['-i', 'video_raw.mp4', ...ins, '-filter_complex', g, '-map', '[vo]', '-c:v', ...vcodec, 'video.mp4'], dir);
 
   const total = dur(video);
   const list = path.join(dir, 'vo_list.txt');
