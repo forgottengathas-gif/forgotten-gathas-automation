@@ -1,54 +1,53 @@
 {
-  "at": "2026-12-12T19:21:03.901Z",
+  "at": "2026-12-13T13:40:34.899Z",
   "channels": [
-    "𝗨𝗻𝗸𝗻𝗼𝘄𝗻 𝗜𝘁𝗶𝗵𝗮𝗮𝘀",
-    "Civilization Stories",
-    "Flashback Frenzy",
-    "Bhakti Sadhna Bharat",
-    "History Industry"
+    "kwy true tale",
+    "Story Plug Studio",
+    "DOCUMENTARY INDUSTRIES",
+    "Itihaas Ki Kahani 100",
+    "info ka godaam"
   ],
   "wants": [
     {
-      "topic": "Everyday life and lived experiences of common ancestors (100-150 years ago)",
-      "evidence": "Unknown Itihaas videos on old-era weddings (6.35M views, 2.83 vsNormal) and winter survival in 1926 without quilts (2.5M views, 2.72 vsNormal).",
+      "topic": "Everyday Life & Social History 50-100 Years Ago",
+      "evidence": "Story Plug Studio's '100 साल पहले की सर्दी' (925x normal) and Itihaas Ki Kahani 100's '1920 की सर्दी में लोग रजाई के बिना कैसे सोते थे?' (24938x normal), '1970 में 10 रुपये में कितना सामान आता था?' (271x normal)",
       "strength": 10
     },
     {
-      "topic": "Prehistoric human origins and foundational evolutionary milestones",
-      "evidence": "History Industry's documentary on how early humans started farming (12.4M views, 8.48 vsNormal) and rise of Homo Sapiens (1.2M views, 1.87 vsNormal).",
+      "topic": "Origin & Collapse of Forgotten Religions/Philosophies in Ancient India",
+      "evidence": "DOCUMENTARY INDUSTRIES' 'भारत का पुराना धर्म कैसे खत्म हो गया? The Story Of Charvaka Philosophy' (65.8x normal)",
       "strength": 9
     },
     {
-      "topic": "Deep-dive documentaries on premier ancient Indian learning centers and lost civilizations",
-      "evidence": "Civilization Stories' Nalanda University documentary (4.62M views, 3116.76 vsNormal) and Harappa/Indus Valley destruction video (1.11M views, 564.24 vsNormal).",
+      "topic": "Catastrophic End of Ancient Indian Empires & Universities",
+      "evidence": "kwy true tale's 'नालंदा की पूरी कहानी - destruction' (8.1x normal) and Itihaas Ki Kahani 100's 'हड़प्पा सभ्यता इतनी उन्नत थी फिर कैसे खत्म हो गई?' (629x normal)",
       "strength": 9
     },
     {
-      "topic": "Comprehensive full-scope histories of legendary world conquerors and empires",
-      "evidence": "Flashback Frenzy's 'ENTIRE History of Alexander's Conquest' (2.08M views, 2.04 vsNormal) and Roman Empire documentary (1.35M views, 1.0 vsNormal).",
+      "topic": "Origin History of Indian Social Structures (Caste System, Traditions)",
+      "evidence": "DOCUMENTARY INDUSTRIES' 'आदिमानव से जाति प्रथा तक का संपूर्ण सफर' (18.2x normal)",
       "strength": 8
     },
     {
-      "topic": "Sacred historical origins and cultural heritage of major Indian pilgrimage sites",
-      "evidence": "Bhakti Sadhna Bharat's Sabarimala Swamy Ayyappa documentary (134k views, 6.56 vsNormal vs normal daily ritual videos).",
-      "strength": 7
+      "topic": "All-in-One Chronological History Documentaries (9000 BC to Modern Era)",
+      "evidence": "kwy true tale's 'Complete history of India | 9000BC to 2026AD' (9.37x normal)",
+      "strength": 8
     }
   ],
   "gaps": [
-    "Realistic daily life and social reality of common people during medieval Indian empires (Mughal, Chola, Vijayanagara periods).",
-    "Detailed engineering and architectural secrets behind ancient Indian marvels (e.g., Kailasa Temple, Brihadisvara) analyzed like global pyramid documentaries.",
-    "Lesser-known ancient Indian universities and trade routes beyond Nalanda (e.g., Takshashila, Vikramashila, Maritime Silk Route)."
+    "Forgotten ancient Indian philosophies beyond Charvaka (e.g., Ajivika, Carvaka vs Vedic debates).",
+    "Micro-history of daily survival routines during colonial rule (food, illness, housing, lighting).",
+    "Military defense tactics and forgotten heroics during destruction of ancient university cities (Nalanda, Vikramshila)."
   ],
   "saturated": [
-    "Superficial Western history topics like Byzantine Empire or Western philosophy (Plato, Karl Marx shorts).",
-    "Generic textbook retellings of foreign ancient civilizations like the Maya Civilization.",
-    "Niche British-era military skirmishes or specific epidemic logs (e.g., Cheetu Pindari, 1918 Flu) without a personal human-interest angle."
+    "Generic Indus Valley overview videos without a specific downfall hook",
+    "Prehistoric animal vs human evolution videos (Megafauna, Caveman romance)",
+    "Generic foreign travelogues and non-Indian ancient history (China, Syria, Egypt)"
   ],
   "title_patterns": [
-    "[Year] की [Season/Event] में [Action]? | [X] साल पहले की [Topic] (e.g., '1926 की कड़ाके की ठंड में बिना रजाई कैसे कटती थीं रातें?')",
-    "दादा-दादी के जमाने में ऐसी होती थी [Event]! | Full Documentary",
-    "आदिमानव ने [Milestone] की शुरुआत कैसे की? | Complete History of [Subject] | Documentary",
-    "आख़िर क्या है [Ancient Place/Civilization] का पूरा इतिहास? | Full Documentary",
-    "The ENTIRE History of [Empire/Conqueror] (Hindi Documentary)"
+    "[Year/Century] में लोग [Daily Necessity] के बिना कैसे रहते थे/सोते थे?",
+    "भारत का पुराना [System/Religion] कैसे ख़त्म हो गया?",
+    "[Civilization/University] इतनी उन्नत थी फिर कैसे ख़त्म हो गई?",
+    " Complete History of India | [Start Year] to [End Year] | Full Documentary"
   ]
 }
