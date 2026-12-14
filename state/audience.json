@@ -1,53 +1,45 @@
 {
-  "at": "2026-12-13T13:40:34.899Z",
+  "at": "2026-12-14T07:51:19.607Z",
   "channels": [
-    "kwy true tale",
-    "Story Plug Studio",
-    "DOCUMENTARY INDUSTRIES",
-    "Itihaas Ki Kahani 100",
-    "info ka godaam"
+    "Aakash Tatawat",
+    "DARK DISOM",
+    "Gyanwood",
+    "AG FACT            ",
+    "The India Story"
   ],
   "wants": [
     {
-      "topic": "Everyday Life & Social History 50-100 Years Ago",
-      "evidence": "Story Plug Studio's '100 साल पहले की सर्दी' (925x normal) and Itihaas Ki Kahani 100's '1920 की सर्दी में लोग रजाई के बिना कैसे सोते थे?' (24938x normal), '1970 में 10 रुपये में कितना सामान आता था?' (271x normal)",
+      "topic": "Forgotten tribal freedom fighters and indigenous rebellion sagas",
+      "evidence": "DARK DISOM's videos on Birsa Munda (961.05 vsNormal), Sidho-Kanho Murmu (405.64 vsNormal), and Tilka Manjhi (24.99 vsNormal)",
       "strength": 10
     },
     {
-      "topic": "Origin & Collapse of Forgotten Religions/Philosophies in Ancient India",
-      "evidence": "DOCUMENTARY INDUSTRIES' 'भारत का पुराना धर्म कैसे खत्म हो गया? The Story Of Charvaka Philosophy' (65.8x normal)",
+      "topic": "Origins of Indian social, economic, and human history",
+      "evidence": "Aakash Tatawat's Human Evolution (277.16 vsNormal) and Origin of Caste System (110.68 vsNormal); The India Story's Ancient Indian Economy (44.45 vsNormal)",
       "strength": 9
     },
     {
-      "topic": "Catastrophic End of Ancient Indian Empires & Universities",
-      "evidence": "kwy true tale's 'नालंदा की पूरी कहानी - destruction' (8.1x normal) and Itihaas Ki Kahani 100's 'हड़प्पा सभ्यता इतनी उन्नत थी फिर कैसे खत्म हो गई?' (629x normal)",
-      "strength": 9
-    },
-    {
-      "topic": "Origin History of Indian Social Structures (Caste System, Traditions)",
-      "evidence": "DOCUMENTARY INDUSTRIES' 'आदिमानव से जाति प्रथा तक का संपूर्ण सफर' (18.2x normal)",
+      "topic": "Unsolved ancient temple vaults and lost golden treasures",
+      "evidence": "AG FACT's King Tutankhamun golden tomb (117.23 vsNormal) and 10,000-year-old golden city (30.61 vsNormal); The India Story's Padmanabhaswamy vault (6.74 vsNormal)",
       "strength": 8
     },
     {
-      "topic": "All-in-One Chronological History Documentaries (9000 BC to Modern Era)",
-      "evidence": "kwy true tale's 'Complete history of India | 9000BC to 2026AD' (9.37x normal)",
+      "topic": "Archaeological and historical proof behind epics and sacred sites",
+      "evidence": "Gyanwood's Mahabharata historical evidence (4.48 vsNormal) and Badrinath temple origins (4.96 vsNormal)",
       "strength": 8
     }
   ],
   "gaps": [
-    "Forgotten ancient Indian philosophies beyond Charvaka (e.g., Ajivika, Carvaka vs Vedic debates).",
-    "Micro-history of daily survival routines during colonial rule (food, illness, housing, lighting).",
-    "Military defense tactics and forgotten heroics during destruction of ancient university cities (Nalanda, Vikramshila)."
+    "High-production 2D animated sagas focusing on regional Indian freedom fighters outside mainstream textbook heroes (e.g., Santhal Rebellion, Kol Uprising, North-East resistance heroes).",
+    "Deeply researched, objective historical breakdowns of how ancient Indian economic systems and societal structures actually operated."
   ],
   "saturated": [
-    "Generic Indus Valley overview videos without a specific downfall hook",
-    "Prehistoric animal vs human evolution videos (Megafauna, Caveman romance)",
-    "Generic foreign travelogues and non-Indian ancient history (China, Syria, Egypt)"
+    "Everyday commodity and food histories (e.g., Potato history 0.14 vsNormal, Shilajit history 0.23 vsNormal).",
+    "Foreign historical monuments and non-Indian topics (e.g., Great Wall of China 0.05 vsNormal, Future of China 0.08 vsNormal)."
   ],
   "title_patterns": [
-    "[Year/Century] में लोग [Daily Necessity] के बिना कैसे रहते थे/सोते थे?",
-    "भारत का पुराना [System/Religion] कैसे ख़त्म हो गया?",
-    "[Civilization/University] इतनी उन्नत थी फिर कैसे ख़त्म हो गई?",
-    " Complete History of India | [Start Year] to [End Year] | Full Documentary"
+    "[Hero Name]: [Untold Title / Role] | [2D Documentary / Short Film]",
+    "[Curiosity Hook Question]? | [X Year Old Origin/History] | [Documentary]",
+    "[Temple/Ancient Object]: [History, Hidden Secrets & Unsolved Questions]"
   ]
 }
