@@ -1,45 +1,67 @@
 {
-  "at": "2026-12-14T07:51:19.607Z",
+  "at": "2026-12-15T10:09:33.802Z",
   "channels": [
-    "Aakash Tatawat",
-    "DARK DISOM",
-    "Gyanwood",
-    "AG FACT            ",
-    "The India Story"
+    "Documentary Empire",
+    "India Doc",
+    "𝗨𝗻𝗸𝗻𝗼𝘄𝗻 𝗜𝘁𝗶𝗵𝗮𝗮𝘀",
+    "Civilization Stories",
+    "Flashback Frenzy"
   ],
   "wants": [
     {
-      "topic": "Forgotten tribal freedom fighters and indigenous rebellion sagas",
-      "evidence": "DARK DISOM's videos on Birsa Munda (961.05 vsNormal), Sidho-Kanho Murmu (405.64 vsNormal), and Tilka Manjhi (24.99 vsNormal)",
+      "topic": "Ancient Indian civilization mysteries with 'secret truth' framing",
+      "evidence": "Civilization Stories' Nalanda doc (vsNormal 3116) and Indus Valley collapse (vsNormal 557) are the highest outliers in dataset; Unknown Itihaas' Taj Mahal '400 साल पुराना वो सच जो कभी नहीं बताया' (vsNormal 1.86) beats their median",
       "strength": 10
     },
     {
-      "topic": "Origins of Indian social, economic, and human history",
-      "evidence": "Aakash Tatawat's Human Evolution (277.16 vsNormal) and Origin of Caste System (110.68 vsNormal); The India Story's Ancient Indian Economy (44.45 vsNormal)",
+      "topic": "Daily life/social history of 100-200 years ago (winter survival, wedding customs, food, clothing)",
+      "evidence": "Unknown Itihaas' '1926 की ठंड में बिना रजाई कैसे कटती थीं रातें' (vsNormal 2.96) and 'दादा-दादी के जमाने में शादी' (vsNormal 2.88) are their top performers; beats their monument/history videos",
       "strength": 9
     },
     {
-      "topic": "Unsolved ancient temple vaults and lost golden treasures",
-      "evidence": "AG FACT's King Tutankhamun golden tomb (117.23 vsNormal) and 10,000-year-old golden city (30.61 vsNormal); The India Story's Padmanabhaswamy vault (6.74 vsNormal)",
+      "topic": "Freedom struggle Part 2/sequels with specific untold angles",
+      "evidence": "India Doc's Part-2 '200 साल की गुलामी का अंत' (vsNormal 41) massively outperforms their Part-1 (vsNormal 5.3); viewers return for closure/deeper layers",
       "strength": 8
     },
     {
-      "topic": "Archaeological and historical proof behind epics and sacred sites",
-      "evidence": "Gyanwood's Mahabharata historical evidence (4.48 vsNormal) and Badrinath temple origins (4.96 vsNormal)",
+      "topic": "Archaeological/geological mysteries with 'vanished/lost' framing (rivers, green Sahara, unopened tombs)",
+      "evidence": "Documentary Empire's '31 Pyramids line a vanished river' (vsNormal 152) and 'China won't open First Emperor's tomb' (vsNormal 22) dominate their channel; mystery > standard history",
       "strength": 8
+    },
+    {
+      "topic": "Question-first titles starting with 'आख़िर' (why/how) promising definitive answers",
+      "evidence": "Civilization Stories' top 3 all start with 'आख़िर क्या/कैसे/क्यों'; Unknown Itihaas' Taj Mahal uses 'कैसे बना?'; Documentary Empire uses 'Why/How' in English titles",
+      "strength": 7
+    },
+    {
+      "topic": "Forgotten technologies/engineering of ancient India (stepwells, metallurgy, water systems, architecture)",
+      "evidence": "Implied by Nalinda/Indus Valley overperformance + Taj Mahal 'how built' angle; audience wants 'how did they do it' not just 'what happened'",
+      "strength": 7
     }
   ],
   "gaps": [
-    "High-production 2D animated sagas focusing on regional Indian freedom fighters outside mainstream textbook heroes (e.g., Santhal Rebellion, Kol Uprising, North-East resistance heroes).",
-    "Deeply researched, objective historical breakdowns of how ancient Indian economic systems and societal structures actually operated."
+    "Pre-colonial Indian science/math/astronomy explained simply (no channel covers this well)",
+    "Women rulers/warriors beyond Rani Lakshmibai (Razia Sultana, Ahilyabai, Chennamma, Abbakka — rarely done as full docs)",
+    "Lost cities of India beyond Dwaraka/Hampi (Muziris, Poompuhar, Kalibangan, Rakhigarhi — almost no Hindi docs)",
+    "How ordinary people lived during major events (1857, Partition, famines, invasions — only elites covered)",
+    "Indian maritime history/trade routes (Roman trade, Chola navy, Gujarat ports — zero full documentaries)",
+    "Scientific analysis of ancient texts (Sushruta, Aryabhata, Bhaskara — not mythology, actual science)"
   ],
   "saturated": [
-    "Everyday commodity and food histories (e.g., Potato history 0.14 vsNormal, Shilajit history 0.23 vsNormal).",
-    "Foreign historical monuments and non-Indian topics (e.g., Great Wall of China 0.05 vsNormal, Future of China 0.08 vsNormal)."
+    "\"Entire History of [Empire]\" format (Maurya, Roman, Byzantine, Mughal — all underperform vsNormal <1)",
+    "Standard freedom struggle overviews (Gandhi/Nehru/Bose — only Part 2 with new angle works)",
+    "Taj Mahal/Red Fort/Qutub Minar standard histories (only 'secret truth' angle beats median)",
+    "Western philosophy/thinkers (Marx, Plato — vsNormal 61 for Marx but 0.16 for Plato; inconsistent, risky)",
+    "Recent military operations/political controversies (Operation Sindoor 0.73, Blue Star 0.65)",
+    "Obscure forgotten heroes without hook (Chitu Pindari 0.05 — name alone doesn't pull)",
+    "Multi-part series beyond Part 2 (Pompeii Part 2 0.25, Part 3 0.16 — steep drop-off)"
   ],
   "title_patterns": [
-    "[Hero Name]: [Untold Title / Role] | [2D Documentary / Short Film]",
-    "[Curiosity Hook Question]? | [X Year Old Origin/History] | [Documentary]",
-    "[Temple/Ancient Object]: [History, Hidden Secrets & Unsolved Questions]"
+    "\"आख़िर [क्या/कैसे/क्यों] ...?\" + \"Full Documentary\"",
+    "\"[Number] साल पहले का वो सच जो आपको कभी नहीं बताया गया\"",
+    "\"कैसे [verb]? | [Topic] का पूरा इतिहास/सच\"",
+    "\"Vanished/Lost/Secret/Mystery of [X]\" + Hindi subtitle",
+    "\"Part-2\" or \"अगला भाग\" in thumbnail/title for sequels",
+    "\"[Specific Year/Event] में [daily life detail] कैसे होता था?\""
   ]
 }
