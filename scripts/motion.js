@@ -24,7 +24,7 @@ let cliReady = false;
 function ensureCli() {
   if (cliReady) return;
   try { execFileSync('kaggle', ['--version'], { stdio: 'ignore' }); }
-  catch { execFileSync('python', ['-m', 'pip', 'install', '-q', 'kaggle>=1.8'], { stdio: 'inherit', timeout: 600000 }); }
+  catch { execFileSync('python', ['-m', 'pip', 'install', '-q', 'kaggle>=1.8', 'six'], { stdio: 'inherit', timeout: 600000 }); }
   cliReady = true;
 }
 const kaggle = (args, timeout = 600000) => (ensureCli(), execFileSync('kaggle', args, {
@@ -142,6 +142,6 @@ export async function motionStage(s, dir, scenes, src, imgOf, save) {
     log(`motion: ${Object.keys(m.clips).length}/${m.picks.length} clips back | this week ${weekMinutes()}/${WEEK_MIN} GPU min`);
     return 'next';
   } catch (e) {
-    return skip('error: ' + String(e.stderr || e.message).slice(0, 200));
+    return skip('error: ' + String(e.stderr || e.message).trim().slice(-300));
   }
 }
