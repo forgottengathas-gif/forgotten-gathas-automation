@@ -1,24 +1,31 @@
 {
-  "at": "2026-12-16T04:27:48.753Z",
-  "medViewsPerDay": 5.94,
+  "at": "2026-12-16T06:09:16.644Z",
+  "medViewsPerDay": 5.91,
   "summary": [
-    "Prioritize direct military clashes, defense of kingdoms, and high-stakes resistance (e.g., Rani Durgavati, Battle of Jhelum) over obscure myths or colonial administrative history.",
-    "Choose ancient monuments or mysteries only if they involve famous destruction or intrigue (e.g., Nalanda's fire) rather than obscure locations (e.g., Son Bhandar).",
-    "Avoid dry independence-era timelines or generic political arrests (e.g., 1857 Zafar's arrest, 1855 Santhal Hul) which consistently draw lower views."
+    "Pick battles or wars with a clear Indian victory or dramatic turning point — these hit 300+ median views.",
+    "Choose 'forgotten' heroes (queens, tribal leaders, regional kings) over well-known emperors — Rani Durgavati 363 vs Ashoka 9 views.",
+    "Select ancient mysteries that leave physical proof today (universities, pillars, ports) — Nalanda 141 views, Iron Pillar Short 91% watched.",
+    "Prefer stories where the antagonist is a foreign invader (Mughals, Greeks, British, Portuguese) — drives higher click-through."
   ],
   "title": [
-    "Lead with the specific human betrayal, clash, or high-stakes question rather than passive dates or empire names.",
-    "Never use raw dates or obscure administrative file references in titles (e.g., avoid '23 अगस्त 1947' or '1947 की वो फाइलें').",
-    "Keep title length concise and frame titles around direct action or survival against heavy odds."
+    "Lead with the human name + one vivid action verb (हराया, रोका, जलाई, तोड़ा) — not the dynasty or date.",
+    "Add a single curiosity gap word: 'कैसे', 'क्या सच में', 'रहस्य', 'अनकही' — used in 5 of 6 best longs.",
+    "Keep title under 60 chars; put the emotional hook before the format label (⚔️, 🔥, 🏹).",
+    "Never use 'इतिहास', 'गाथा', 'कहानी' — they appear in weakest titles and add zero info.",
+    "Thumbnail text must match the first spoken sentence — 46% still watching at 5s drops to 9% at 50s."
   ],
   "hook": [
-    "Start narration directly inside the crisis or battle action within the first 5 seconds to fix early viewer drop-off.",
-    "State the central dilemma or human conflict immediately; do not spend the opening on generic historical context.",
-    "Pose a dramatic, factual tension in the opening 15 seconds that forces the viewer to watch past the initial drop-off point."
+    "Open with a 3-second visual + sound bite of the climax (elephants charging, pillar standing, train crossing) — no narrator face.",
+    "State the central question in one Hindi sentence: 'कैसे 120 जवानों ने टैंक रोके?' — mirrors top Short scripts.",
+    "Show the physical evidence on screen within 10s (ruins, inscription, map, artifact) — Nalanda and Iron Pillar retain 25%+ at 50%.",
+    "Name the protagonist and the antagonist immediately — 'रानी दुर्गावती vs मुग़ल सेना' — avoids 'boring' flag.",
+    "Zero background context before the hook; context comes after 30s or in chapter 2."
   ],
   "shorts": [
-    "Focus Shorts on single visual acts of bravery, military defense, or dramatic personal rebellion (e.g., stopping tanks at Longewala, Birsa breaking janeu).",
-    "Eliminate technical engineering questions or administrative logistics from Short subjects (e.g., '6 टन के लौह स्तंभ को कैसे जोड़ा गया').",
-    "Name Shorts after the character's direct confrontation or battle movement, avoiding date-heavy headlines."
+    "Extract the single most visual 15-second moment from a winning long (battle charge, pillar close-up, port aerial) — Lothal port 1037 views.",
+    "Title = Protagonist + Action + Result in ≤ 40 chars: 'लौंगेवाला: 120 जवानों ने टैंक रोके'.",
+    "Post the Short 2 days before the long drops — drives RELATED_VIDEO traffic (1468 views).",
+    "Avoid niche dates, file numbers, or obscure meetings — all 0-view Shorts share this trait.",
+    "End with a silent on-screen question ('क्या आप जानते थे?') — top Shorts use this loop trigger."
   ]
 }
