@@ -8,6 +8,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT, aiJson, log } from './lib.js';
 import { textPng, escHtml } from './ui.js';
+import { rulesFor } from './rules.js';
 
 const MAX = 44, MIN = 25;
 const assTime = t => { const cs = Math.max(0, Math.round(t * 100)); return `${Math.floor(cs / 360000)}:${String(Math.floor(cs / 6000) % 60).padStart(2, '0')}:${String(Math.floor(cs / 100) % 60).padStart(2, '0')}.${String(cs % 100).padStart(2, '0')}`; };
@@ -23,6 +24,7 @@ export async function makeShorts(dir, script, scenes, count = 4) {
     `question that makes people want the full story. Spread them across the story (beginning, middle, before the ` +
     `climax); never give away the final twist. No overlaps. For each give a hook for the top of the screen (Hindi in ` +
     `Devanagari, max 6 words, true to the clip) and a Shorts title (Hindi, max 70 chars, honest curiosity about the event or person — never words like "प्रमाण नहीं", "लोककथा", "अधूरा").\n` +
+    rulesFor('shorts') +
     `Return JSON {"shorts":[{"from":first index,"to":last index,"hook":"...","title":"..."}]}`,
     { check: d => { if (!d.shorts?.length) throw new Error('no shorts'); return d; }, temperature: 0.6 },
   );

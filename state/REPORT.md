@@ -1,6 +1,33 @@
-# Forgotten Gathas weekly report (2026-12-13)
+# Forgotten Gathas: रोज़ की report (2026-12-16)
 
-Channel performance shows a clear split between high-CTR battle narratives and high-retention deep dives. Content focused on famous battles with controversial or dramatic title hooks (Alexander vs Porus, Tarain 1192, Rani Durgavati) brings in the highest views (300+ views), proving that military clashes drive initial clicks. Meanwhile, strategic breakdowns with longer video runtimes like Saraighat 1671 (29.2% retention) and Kakori 1925 (27.3% retention) hold viewer attention best. The biggest bottleneck lies in short-form topics under 3 minutes (e.g., Queen Abbakka at 3.8% retention and Darbhanga Raj at 6.5%), where retention drops off sharply. Moving forward, the content strategy should combine click-worthy conflict titles with detailed 5–8 minute scripts to maximize both click-through rate and total watch time.
+- Subscribers: 23
+- लंबे video के बीच वाले views: 70
+- Short के बीच वाले views: 20
+- शुरुआत के बाद टिके लोग: 50%
 
-Rules for next videos:
-Focus on high-stakes clash/battle topics with intriguing question hooks (e.g., Alexander vs Porus, Tarain, Rani Durgavati) which consistently cross 300+ views.,Target script lengths that support a 4 to 6-minute watch time; videos under 2 minutes (like Queen Abbakka or Darbhanga Raj) crash in retention (below 10%).,Use tactical, minute-by-minute historical breakdowns and betrayal/spy angles for maximum retention (e.g., Saraighat at 29.2% and Kakori at 27.3%).,Frame titles around specific iconic historical conflicts, secret betrayals, or dramatic mysteries rather than plain biographical summaries.,Keep title length punchy with emojis (⚔️, 🔥) attached to provocative historical questions to drive higher CTR.,Pair deep narrative pacing with clear, visually engaging chapters to convert high views into subscriber gains (e.g., Porus, Rani Durgavati, and Gurjar-Pratihara each yielded 2 subs).
+- युद्ध, सीधे संघर्ष और रक्षा से जुड़े वीडियो (जैसे रानी दुर्गावती, झेलम युद्ध) सबसे ज्यादा देखे गए हैं।
+- स्वतंत्रता संग्राम की सूखी तारीखें, फाइलें और दूरस्थ व्यापारिक इतिहास दर्शकों को आकर्षित नहीं कर पाए।
+- दर्शक आंकड़ों या तिथियों के बजाय सीधा मानवीय संघर्ष और उच्च-दांव वाले फैसले देखना पसंद करते हैं।
+- लॉन्ग वीडियो की शुरुआत में बड़ा ड्रॉप-ऑफ है, इसलिए ओपनिंग को लंबा खींचना बंद करना होगा।
+- अगले चरण में शुरुआती 15 सेकंड में बिना भूमिका बांधे सीधे मुख्य मोड़ से कहानी शुरू करेंगे।
+
+## लंबे videos
+- 363 views | लोग शुरुआत में ही चले गए | रानी दुर्गावती: मुग़ल सेना को घुटनों पर लाने वाली गोंडवाना की वीरांगना ⚔️
+- 315 views | लोग शुरुआत में ही चले गए | झेलम का महायुद्ध: क्या सच में सिकंदर हार गया था पोरस से? ⚔️
+- 314 views | लोग शुरुआत में ही चले गए | तराइन 1192: शांति के बहाने रात को कैसे टूटा राजपूतों का भरोसा?
+- 204 views | लोग शुरुआत में ही चले गए | गुर्जर-प्रतिहार साम्राज्य: भारत के रक्षक सम्राटों की अनकही गाथा
+- 141 views | ठीक | नालंदा का सच: क्यों जलाई गई दुनिया की सबसे बड़ी यूनिवर्सिटी? 🔥
+- 127 views | लोग बीच में छोड़ गए | 1947: बंटवारे की वो 12 ट्रेनें जो सरहद पार कर गईं
+- 121 views | लोग शुरुआत में ही चले गए | प्रतापगढ़ 1659: शिवाजी ने कैसे अफज़ल ख़ान को हराया? ⚔️
+- 105 views | लोग बीच में छोड़ गए | विजयनगर साम्राज्य: वैभव से विनाश तक की पूरी कहानी 🚩
+- 97 views | लोग बीच में छोड़ गए | हल्दीघाटी का असली सच: क्या अकबर सच में महाराणा प्रताप को हरा पाया था? ⚔️
+- 92 views | ठीक | सरायघाट 1671: जब एक बीमार योद्धा ने मुग़ल बेड़े को ब्रह्मपुत्र में डुबो दिया! ⚔️
+- 84 views | लोग शुरुआत में ही चले गए | 1942: बलिया की वो बगावत जब कुछ दिनों के लिए अंग्रेज़ी राज उखड़ गया था! 🇮🇳
+- 75 views | ठीक | काकोरी कांड 1925: क्या एक भारतीय जासूस ने क्रांतिकारियों का राज़ खोला?
+- 70 views | ठीक | बिरसा मुंडा: उलगुलान का वो योद्धा जिसने साम्राज्य को हिला दिया! 🏹
+- 69 views | लोग बीच में छोड़ गए | तक्षशिला: प्राचीन भारत का महान विश्वविद्यालय जो इतिहास में खो गया
+- 63 views | ठीक | मराठा साम्राज्य: रायगढ़ से दिल्ली तक का अजेय सफर | Forgotten Gathas 🚩
+
+## कमज़ोर videos के लिए नए title के सुझाव
+- अशोक: कलिंग के खून से लिखी शांति की अमर गाथा ⚔️🕊️
+  → कलिंग के भीषण नरसंहार के बाद सम्राट अशोक का अपराधबोध: शिलालेखों का सच

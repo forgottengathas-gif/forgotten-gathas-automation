@@ -158,3 +158,6 @@ for (const f of Object.values(files)) {
 }
 fs.rmSync(tmp, { recursive: true, force: true });
 log('posted → long video deleted from Drive; its Shorts wait until they are posted');
+
+// the channel manager reads today's numbers and updates the rules the writers follow (a failure never matters here)
+try { const { manage } = await import('./manager.js'); await manage(); } catch (e) { log('manager failed:', String(e.message).slice(0, 200)); }

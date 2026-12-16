@@ -1,12 +1,24 @@
 {
-  "at": "2026-12-13T01:58:48.144Z",
-  "medViewsPerDay": 5.920872001769292,
+  "at": "2026-12-16T04:27:48.753Z",
+  "medViewsPerDay": 5.94,
   "summary": [
-    "Focus on high-stakes clash/battle topics with intriguing question hooks (e.g., Alexander vs Porus, Tarain, Rani Durgavati) which consistently cross 300+ views.",
-    "Target script lengths that support a 4 to 6-minute watch time; videos under 2 minutes (like Queen Abbakka or Darbhanga Raj) crash in retention (below 10%).",
-    "Use tactical, minute-by-minute historical breakdowns and betrayal/spy angles for maximum retention (e.g., Saraighat at 29.2% and Kakori at 27.3%).",
-    "Frame titles around specific iconic historical conflicts, secret betrayals, or dramatic mysteries rather than plain biographical summaries.",
-    "Keep title length punchy with emojis (⚔️, 🔥) attached to provocative historical questions to drive higher CTR.",
-    "Pair deep narrative pacing with clear, visually engaging chapters to convert high views into subscriber gains (e.g., Porus, Rani Durgavati, and Gurjar-Pratihara each yielded 2 subs)."
+    "Prioritize direct military clashes, defense of kingdoms, and high-stakes resistance (e.g., Rani Durgavati, Battle of Jhelum) over obscure myths or colonial administrative history.",
+    "Choose ancient monuments or mysteries only if they involve famous destruction or intrigue (e.g., Nalanda's fire) rather than obscure locations (e.g., Son Bhandar).",
+    "Avoid dry independence-era timelines or generic political arrests (e.g., 1857 Zafar's arrest, 1855 Santhal Hul) which consistently draw lower views."
+  ],
+  "title": [
+    "Lead with the specific human betrayal, clash, or high-stakes question rather than passive dates or empire names.",
+    "Never use raw dates or obscure administrative file references in titles (e.g., avoid '23 अगस्त 1947' or '1947 की वो फाइलें').",
+    "Keep title length concise and frame titles around direct action or survival against heavy odds."
+  ],
+  "hook": [
+    "Start narration directly inside the crisis or battle action within the first 5 seconds to fix early viewer drop-off.",
+    "State the central dilemma or human conflict immediately; do not spend the opening on generic historical context.",
+    "Pose a dramatic, factual tension in the opening 15 seconds that forces the viewer to watch past the initial drop-off point."
+  ],
+  "shorts": [
+    "Focus Shorts on single visual acts of bravery, military defense, or dramatic personal rebellion (e.g., stopping tanks at Longewala, Birsa breaking janeu).",
+    "Eliminate technical engineering questions or administrative logistics from Short subjects (e.g., '6 टन के लौह स्तंभ को कैसे जोड़ा गया').",
+    "Name Shorts after the character's direct confrontation or battle movement, avoiding date-heavy headlines."
   ]
 }

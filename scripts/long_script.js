@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import { aiJson, env, httpJson, log, parseJson } from './lib.js';
 import { NARRATOR, bannedHits } from './script_writer.js';
+import { rulesFor } from './rules.js';
 
 const words = s => String(s).trim().split(/\s+/).filter(Boolean).length;
 // Charon reads Hindi at ~180 words/min (dry run 2: 2,438 words = 13.5 min) → 3,000 words ≈ 17 min (owner: 15-20)
@@ -72,7 +73,10 @@ async function writeChapter(topic, plan, i, prevTail) {
   const isLast = i === plan.chapters.length - 1;
   const what = i < 0
     ? 'the COLD OPEN: start inside the decisive moment with one vivid concrete detail; no question as the first line; ' +
-      'end on a line that makes leaving impossible'
+      'end on a line that makes leaving impossible' +
+      '. THE FIRST 30 SECONDS DECIDE EVERYTHING (our data: about half the viewers leave there): scene 1 is the most '+
+      'explosive concrete moment (an act or a spoken line), within two sentences we know who can lose what, and the '+
+      'question of the whole video is open by scene 3; no weather, no scenery, no introductions before that' + rulesFor('hook')
     : `chapter "${ch.name}" (end it on: ${ch.cliffhanger || 'a turn that makes the listener stay'})`;
   const ask = `${NARRATOR}\n\nVideo: ${topic.topic}. Era: ${plan.era}. Look bible + plan: ${JSON.stringify(plan)}\n` +
     `Write ${what} in Hindi — about ${target} words, ${Math.max(3, Math.round(target / 26))} scenes. ` +
@@ -236,7 +240,7 @@ export async function writeLongScript(topic, cacheFile, ctx = {}) {
   const { data: pack } = await aiJson(
     `${NARRATOR}\n\nPackage this Hindi history documentary for YouTube India. Planned title idea: "${topic.title || plan.title_idea}" ` +
     `(it must stay our own wording; never a competitor's title). Look bible: ${JSON.stringify(plan.characters)}\n` +
-    `Script: ${all.slice(0, 7000)}\n` +
+    `Script: ${all.slice(0, 7000)}\n` + rulesFor('title') +
     `Return JSON {"title":"max 80 chars, Hindi in Devanagari, honest curiosity hook about what really happened, at most ` +
     `one emoji","thumb_text":"2-4 big Hindi words for the thumbnail, different from the title","thumb_prompt":"in ENGLISH: ` +
     `thumbnail picture: the most dramatic moment, ONE named figure (with the look bible look) large on the RIGHT half, ` +
