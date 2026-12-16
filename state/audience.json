@@ -1,48 +1,53 @@
 {
-  "at": "2026-12-15T13:53:24.833Z",
+  "at": "2026-12-16T08:31:51.385Z",
   "channels": [
-    "Bhakti Sadhna Bharat",
-    "History Industry",
-    "kwy true tale",
-    "Story Plug Studio",
-    "DOCUMENTARY INDUSTRIES"
+    "Itihaas Ki Kahani 100",
+    "Aakash Tatawat",
+    "DARK DISOM",
+    "Gyanwood",
+    "AG FACT            "
   ],
   "wants": [
     {
-      "topic": "Everyday Social History & Micro-History of Common Folk (100 Years Ago)",
-      "evidence": "Story Plug Studio's '100 साल पहले की सर्दी में लोग रजाई के बिना कैसे सोते थे?' generated 365.08x vsNormal and 90.57x vsNormal.",
+      "topic": "Everyday historical survival & lifestyle (e.g., how people survived extreme winters 100-200 years ago, historical purchasing power)",
+      "evidence": "Itihaas Ki Kahani 100's '1920 की सर्दी' (vsNormal 23757.33) and Aakash Tatawat's '1826 की सर्दी' (vsNormal 172.63)",
       "strength": 10
     },
     {
-      "topic": "Origins of Lost Indian Philosophies & Social System Genesis",
-      "evidence": "DOCUMENTARY INDUSTRIES' Charvaka Philosophy reached 63.87x vsNormal and Caste System Origin reached 18.22x vsNormal; Story Plug Studio's Untouchability origin video hit 49.8x vsNormal.",
+      "topic": "Untold tribal freedom fighters & indigenous revolutions (Birsa Munda, Sidho-Kanho, Santhal rebellion)",
+      "evidence": "DARK DISOM's Birsa Munda documentary (vsNormal 990.35) and Sidho-Kanho Murmu story (vsNormal 418.29)",
       "strength": 9
     },
     {
-      "topic": "Grand Timeline Documentaries & Fall of Ancient Knowledge Hubs",
-      "evidence": "kwy true tale's 'Complete history of India (9000BC to 2026AD)' achieved 9.39x vsNormal and Nalanda Destruction achieved 8.22x vsNormal.",
+      "topic": "Rise and sudden collapse of ancient Indian civilizations and lost cities (Harappa / Indus Valley)",
+      "evidence": "Itihaas Ki Kahani 100's Indus Valley Civilization documentary (vsNormal 622.98)",
       "strength": 9
     },
     {
-      "topic": "Origins of Sacred Vows & Ancient Temple Mysteries",
-      "evidence": "Bhakti Sadhna Bharat's Sabarimala 41-day vow documentary hit 7.49x vsNormal.",
+      "topic": "Archaeological and historical proof behind Indian epics and sacred ancient places",
+      "evidence": "Gyanwood's 'क्या महाभारत सच में हुई थी?' (vsNormal 4.49) and Badrinath history documentary (vsNormal 4.95)",
       "strength": 8
+    },
+    {
+      "topic": "Ancient gold treasures, lost cities, and origin of precious historical metals",
+      "evidence": "AG FACT's Tutankhamun treasure (vsNormal 121.88) and 10000-year-old gold city (vsNormal 31.66)",
+      "strength": 7
     }
   ],
   "gaps": [
-    "Micro-history detailing the daily survival, housing, and social life of ordinary Indians during the colonial and medieval periods.",
-    "Uncensored history of forgotten non-orthodox Indian philosophical movements (e.g., Charvaka, Ajivikas) and how they clashed with mainstream traditions.",
-    "Exhaustive, high-production deep dives into the tragic downfall of ancient Indian libraries, universities, and forgotten forts."
+    "Detailed everyday life history of common Indians during past centuries (clothing, survival, food costs) is rarely covered compared to king/war documentaries.",
+    "Comprehensive docu-dramas on non-mainstream regional Indian freedom fighters and tribal leaders outside standard school textbooks.",
+    "Evidence-based historical analysis of ancient Indian architectural mysteries without leaning purely into mythology or Clickbait."
   ],
   "saturated": [
-    "Generic prehistoric human evolution, megafauna, and animal evolution topics (vsNormal between 0.01x and 0.18x).",
-    "Basic standalone Indus Valley Civilization overviews without a fresh mega-timeline or mystery hook (kwy true tale hit 0.05x vsNormal).",
-    "Dry administrative, legal, or legislative history (kwy true tale's 50 Laws video hit 0.03x vsNormal).",
-    "Foreign civilizations lacking a direct connection or high-mystery angle (Maya civilization scored 0.04x vsNormal)."
+    "Foreign history documentaries (e.g., Great Wall of China, Ancient China history) - consistently underperform with vsNormal < 0.2.",
+    "Generic food commodity histories (e.g., History of Potato, History of Shilajit) - low engagement (vsNormal < 0.25).",
+    "Repeated general stories of Partition without fresh untold perspectives or regional human interest hooks."
   ],
   "title_patterns": [
-    "[Time Period] में लोग [Basic Comfort/Need] के बिना कैसे [Survived/Lived]? | [X] साल पहले की [Topic]",
-    "भारत का/में [Religion/System/Practice] की शुरुआत कैसे हुई / खत्म कैसे हुआ? | [Provocative Question]",
-    "Complete history of [Subject] | [Subject] का सम्पूर्ण इतिहास | [Year Range] | Full Documentary"
+    "[Year] की [Season] में लोग [Basic Necessity] के बिना कैसे रहते थे? / [Year] में [Amount] में कितना सामान आता था?",
+    "[Hero Name]: The Untold Story of [Rebellion/Battle] | Full Documentary",
+    "[Ancient Civilization/Empire] इतनी उन्नत थी फिर कैसे खत्म हो गई? | Complete History Of [Subject]",
+    "क्या [Epic/Event] सच में हुई थी? ऐतिहासिक सबूत और रिसर्च | Documentary"
   ]
 }
