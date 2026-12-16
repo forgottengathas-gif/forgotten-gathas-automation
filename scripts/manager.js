@@ -41,7 +41,7 @@ export async function measure() {
   const runs = Object.fromEntries(rj('uploads.json', []).map(u => [u.id, u.run || '']));
   const videos = items.filter(v => v.status.privacyStatus === 'public' && Date.parse(v.snippet.publishedAt) > Date.now() - 60 * 864e5).map(v => {
     const s = secs(v.contentDetails.duration), t = v.snippet.title;
-    return { id: v.id, title: t, short: s <= 180, secs: s, views: +v.statistics.viewCount || 0, likes: +v.statistics.likeCount || 0,
+    return { id: v.id, title: t, desc: String(v.snippet.description || '').split(/\n\s*(?:Music:|Disclaimer:|#)/)[0].slice(0, 700), short: s <= 180, secs: s, views: +v.statistics.viewCount || 0, likes: +v.statistics.likeCount || 0,
       comments: +v.statistics.commentCount || 0, age: (Date.now() - Date.parse(v.snippet.publishedAt)) / 864e5,
       hourIST: new Date(Date.parse(v.snippet.publishedAt) + 19800e3).getUTCHours(), avgSec: an[v.id]?.[2] ?? null, pct: an[v.id]?.[3] ?? null,
       format: (runs[v.id] || '').replace(/^\d{4}-\d\d-\d\d-\d\d-\d\d-/, '').replace(/-ep\d+$/, '') || null,
@@ -106,7 +106,7 @@ export async function manage() {
     `"report":"5-7 short lines in simple Hindi (Devanagari) for the owner: what worked, what did not, why, what changes next; no promises",` +
     `"titles":[{"id":"video id","title":"better honest Hindi title, max 80 chars, the human moment first"}]}\n` +
     `"titles" only for these, using ONLY what their story line says (never invent an event or object): ` +
-    `${JSON.stringify(weakLong.map(v => ({ id: v.id, title: v.title, story: story[v.id] })))}`,
+    `${JSON.stringify(weakLong.map(v => ({ id: v.id, title: v.title, story: story[v.id], description: v.desc })))}`,
     { check: d => { for (const k of ['topic', 'title', 'hook', 'shorts']) if (!Array.isArray(d[k]) || !d[k].length) throw new Error('no ' + k + ' rules'); if (!d.report) throw new Error('no report'); return d; }, temperature: 0.4 });
 
   // series or standalone, format and schedule are the owner's decisions, not the AI's
@@ -135,8 +135,23 @@ export async function manage() {
 
   // ---------- 5) owner's switch: one weak title a day, each video only once ----------
   if (String(env.TITLE_REFRESH).toLowerCase() === 'true' && ideas.length) {
-    const done = rj('title_refresh.json', []), i = ideas.find(x => !done.some(d => (d.id || d) === x.id));
-    if (i) { await updateTitle(i.id, i.title); done.push({ ...i, at: new Date().toISOString(), viewsBefore: weakLong.find(v => v.id === i.id).views }); wj('title_refresh.json', done); log('manager: title changed', i.id); }
+    const done = rj('title_refresh.json', []), last = Math.max(0, ...done.map(d => Date.parse(d.at) || 0));
+    const i = Date.now() - last > 20 * 3600e3 && ideas.find(x => !done.some(d => (d.id || d) === x.id));
+    if (i) {
+      const v = weakLong.find(x => x.id === i.id);
+      // second look: every event named in the new title must be in the story or the description
+      const { data: ok } = await aiJson(`Story: ${story[i.id]}\nDescription: ${v.desc}\nNew YouTube title: "${i.title}"\nDoes the title claim ` +
+        `anything that is not clearly in the story or description, or exaggerate? Return JSON {"honest":true/false,"why":"short"}`,
+        { check: d => { if (typeof d.honest !== 'boolean') throw new Error('no verdict'); return d; }, temperature: 0.1 });
+      if (!ok.honest) { done.push({ ...i, at: new Date(0).toISOString(), skipped: ok.why }); log('manager: title idea dropped:', String(ok.why).slice(0, 120)); }
+      else {
+        const part = v.title.match(/(?:एपिसोड|भाग)\s*\d+/)?.[0], label = part && !i.title.includes(part) ? ` | ${part}` : '';
+        const title = [...i.title].slice(0, 100 - [...label].length).join('') + label;
+        await updateTitle(i.id, title);                     // "old" keeps the previous title, so it can be put back
+        done.push({ ...i, title, at: new Date().toISOString(), viewsBefore: v.views }); log('manager: title changed', i.id, '→', title);
+      }
+      wj('title_refresh.json', done);
+    }
   }
   log(`manager: subs ${today.subs} | long median ${medLong} | short median ${medShort} | opening ${today.opening} | problems ${JSON.stringify(facts.longProblems)}`);
   return { facts, data, ideas };

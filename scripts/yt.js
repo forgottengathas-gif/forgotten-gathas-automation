@@ -99,7 +99,8 @@ export async function updateTitle(videoId, title) {
   const v = await api(`videos?part=snippet&id=${videoId}`);
   const sn = v.items[0].snippet;
   return api('videos?part=snippet', { method: 'PUT', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ id: videoId, snippet: { title, description: sn.description, tags: sn.tags, categoryId: sn.categoryId } }) });
+    body: JSON.stringify({ id: videoId, snippet: { title, description: sn.description, tags: sn.tags, categoryId: sn.categoryId,
+      defaultLanguage: sn.defaultLanguage, defaultAudioLanguage: sn.defaultAudioLanguage } }) });
 }
 
 // Per-video analytics for our own channel.
