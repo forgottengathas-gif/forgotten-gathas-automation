@@ -1,32 +1,32 @@
 {
-  "at": "2026-12-16T21:24:55.418Z",
-  "medViewsPerDay": 5.69,
+  "at": "2026-12-17T18:08:25.964Z",
+  "medViewsPerDay": 5.39,
   "summary": [
-    "Pick battles or decisive wars first — battle format median 315 views vs 57-105 for others",
-    "Choose forgotten heroes with a single dramatic confrontation — Rani Durgavati 363 views, Pepper Queen 43 views",
-    "Avoid freedom-struggle topics unless you have a visceral, visual moment — all 4 freedom videos under 25 views, flagged boring",
-    "Prefer ancient mysteries with physical evidence (ruins, edicts, ports) — Nalanda 141 views, Lothal Short 1037 views",
-    "Skip empire overviews without a climactic battle or betrayal — Gurjara-Pratihara 204 views (has betrayal), Chola naval 32 views (no climax)"
+    "Pick specific battles or single-day events over broad empire histories — battle format median 315 vs empire 106 vs mystery 57",
+    "Choose forgotten warriors or women leaders (Rani Durgavati 363, Porus 316) over famous emperors (Ashoka 9, Chola 32) — the unknown human face beats the known statue",
+    "Anchor the story to one decisive moment (night betrayal at Tarain, Shivaji vs Afzal Khan) not a century of rise/fall — viewers click for the turning point",
+    "Avoid pure mystery/treasure hooks (Son Bhandar 47) unless you have a visual payoff — Hindi belt prefers action over speculation",
+    "Skip 1857/partition topics for longs — they got 21 views each; save them for Shorts where Longewala (1971) hit 1070"
   ],
   "title": [
-    "Put the human moment of decision or shock in the first 40 characters — Longewala Short: '120 जवानों ने पाक टैंकों को कैसे रोका?'",
-    "Name the specific place and the opposing force — 'झेलम का महायुद्ध: सिकंदर vs पोरस' beats generic 'Alexander in India'",
-    "Use the protagonist's own words or edicts as proof — Ashoka video should lead with 'शिलालेखों में दर्ज अपराधबोध'",
-    "Signal the twist in the title — 'शांति के बहाने रात को कैसे टूटा भरोसा?' (Tarain 315 views)",
-    "Keep emojis only if they replace a word — ⚔️ for युद्ध, 🔥 for जलाई गई, 🕊️ for शांति"
+    "Put the human face and the exact day in the title: \"रानी दुर्गावती ने बाज़ बहादुर की फ़ौज को कैसे हराया?\" not \"गोंडवाना का इतिहास\"",
+    "Use the opponent's name as the hook — \"सिकंदर\" \"अफज़ल ख़ान\" \"बाज़ बहादुर\" appear in every top video; the villain sells the hero",
+    "Keep it under 60 chars, no clickbait words (सच, रहस्य, चौंकाने वाला) — top titles are plain questions or statements",
+    "Thumbnail text = title's core conflict in 3 words max: \"रात का धोखा\", \"हाथियों का हमला\", \"120 बनाम टैंक\"",
+    "Drop format labels (बैटल, एम्पायर) from title — viewer doesn't care about your playlist"
   ],
   "hook": [
-    "Open with the visual that changes everything — battlefield smoke, edict stone, port ruins, not a map or timeline",
-    "State the stakes in one sentence: what was lost or won in the next 20 minutes — '261 ईसा पूर्व, एक सुबह ने सम्राट को भिक्षु बना दिया'",
-    "Show the protagonist's face or handwriting within 10 seconds — Ashoka's own Brahmi script, Birsa's broken janeu",
-    "Pose the exact question the video answers — 'क्या सिकंदर सच में हारा था?' not 'आइए जानते हैं सिकंदर के बारे में'",
-    "Cut the generic intro music montage; start narration over the first dramatic image"
+    "Open with the battlefield visual + one line stakes: \"यहाँ 120 जवान खड़े थे, सामने 45 टैंक\" — Longewala Short 80% retention",
+    "Name the exact date and place in first 5 seconds: \"1192, तराइन, रात 2 बजे\" — Tarain long 315 views",
+    "Show the enemy first, then your hero — Porus elephants, Afzal Khan's size, Pakistani tanks create instant tension",
+    "No slow buildup (ancestry, childhood) — best videos jump to the decision moment; weak videos (Chola, Santhal) start with background",
+    "End hook with a question the video answers: \"कैसे टूटा राजपूतों का भरोसा?\" \"कैसे हराया अफज़ल ख़ान को?\""
   ],
   "shorts": [
-    "Pick one visual moment a viewer can see in 3 seconds — 120 soldiers vs tanks, elephants trampling, gate blowing up",
-    "Title = that moment + the staggering odds — 'जब मेजर चांदपुरी को मिला पीछे हटने का विकल्प!' (717 views, 80% watched)",
-    "Avoid topics needing context — 0-view Shorts were partition files, Ludhiana station, Chola fleet (all need backstory)",
-    "Use the protagonist's name + the irreversible action — 'बिरसा ने जनेऊ तोड़ा', 'रानी दुर्गावती ने फ़ौज हराई'",
-    "Post the Short 24h before the long video on the same hero — Rani Durgavati Short 179 views, Long 363 views"
+    "Only make Shorts from your long video's single most visual moment — Longewala, Porus elephants, Chandpuri's choice all came from battle longs",
+    "Title = that moment as a question: \"जब मेजर चांदपुरी को मिला पीछे हटने का विकल्प!\" — 729 views, 80% watch",
+    "Skip partition, 1857, ancient tech (iron pillar), naval topics — all 0 views; military last-stands and betrayals win",
+    "Film vertical, narrate fast, caption every name/place — 59% avg watch on winners vs 0 on not_shown",
+    "Post the Short 2 days before the long as trailer — drives RELATED_VIDEO traffic (1489 views)"
   ]
 }
