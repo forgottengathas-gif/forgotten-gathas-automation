@@ -1,32 +1,28 @@
 {
-  "at": "2026-12-17T18:08:25.964Z",
-  "medViewsPerDay": 5.39,
+  "at": "2026-12-18T17:57:35.575Z",
+  "medViewsPerDay": 5.55,
   "summary": [
-    "Pick specific battles or single-day events over broad empire histories — battle format median 315 vs empire 106 vs mystery 57",
-    "Choose forgotten warriors or women leaders (Rani Durgavati 363, Porus 316) over famous emperors (Ashoka 9, Chola 32) — the unknown human face beats the known statue",
-    "Anchor the story to one decisive moment (night betrayal at Tarain, Shivaji vs Afzal Khan) not a century of rise/fall — viewers click for the turning point",
-    "Avoid pure mystery/treasure hooks (Son Bhandar 47) unless you have a visual payoff — Hindi belt prefers action over speculation",
-    "Skip 1857/partition topics for longs — they got 21 views each; save them for Shorts where Longewala (1971) hit 1070"
+    "Prioritize 'Battle' and 'Empire' formats as they consistently outperform 'Mystery' and 'Freedom' themes.",
+    "Focus on figures or events that involve a clear, high-stakes conflict rather than abstract historical concepts.",
+    "Choose topics that allow for a strong emotional or moral turning point within the narrative.",
+    "Avoid niche or overly academic topics that fail to generate initial curiosity."
   ],
   "title": [
-    "Put the human face and the exact day in the title: \"रानी दुर्गावती ने बाज़ बहादुर की फ़ौज को कैसे हराया?\" not \"गोंडवाना का इतिहास\"",
-    "Use the opponent's name as the hook — \"सिकंदर\" \"अफज़ल ख़ान\" \"बाज़ बहादुर\" appear in every top video; the villain sells the hero",
-    "Keep it under 60 chars, no clickbait words (सच, रहस्य, चौंकाने वाला) — top titles are plain questions or statements",
-    "Thumbnail text = title's core conflict in 3 words max: \"रात का धोखा\", \"हाथियों का हमला\", \"120 बनाम टैंक\"",
-    "Drop format labels (बैटल, एम्पायर) from title — viewer doesn't care about your playlist"
+    "Start titles with the human or conflict-driven moment first, followed by the historical context.",
+    "Use high-impact keywords like 'युद्ध' (War), 'हार' (Defeat), or 'सच' (Truth) to drive clicks.",
+    "Keep titles under 80 characters to ensure they are fully readable on mobile devices.",
+    "Ensure the title promises a specific, grounded story rather than a vague historical overview."
   ],
   "hook": [
-    "Open with the battlefield visual + one line stakes: \"यहाँ 120 जवान खड़े थे, सामने 45 टैंक\" — Longewala Short 80% retention",
-    "Name the exact date and place in first 5 seconds: \"1192, तराइन, रात 2 बजे\" — Tarain long 315 views",
-    "Show the enemy first, then your hero — Porus elephants, Afzal Khan's size, Pakistani tanks create instant tension",
-    "No slow buildup (ancestry, childhood) — best videos jump to the decision moment; weak videos (Chola, Santhal) start with background",
-    "End hook with a question the video answers: \"कैसे टूटा राजपूतों का भरोसा?\" \"कैसे हराया अफज़ल ख़ान को?\""
+    "Start immediately with the climax or the most intense moment of the conflict in the first 5 seconds.",
+    "Avoid long, slow historical introductions; drop the viewer directly into the 'why it matters' moment.",
+    "Use a provocative question or a startling fact about the human cost to maintain retention past the 30-second mark.",
+    "Ensure the first 30 seconds explicitly address the conflict mentioned in the title."
   ],
   "shorts": [
-    "Only make Shorts from your long video's single most visual moment — Longewala, Porus elephants, Chandpuri's choice all came from battle longs",
-    "Title = that moment as a question: \"जब मेजर चांदपुरी को मिला पीछे हटने का विकल्प!\" — 729 views, 80% watch",
-    "Skip partition, 1857, ancient tech (iron pillar), naval topics — all 0 views; military last-stands and betrayals win",
-    "Film vertical, narrate fast, caption every name/place — 59% avg watch on winners vs 0 on not_shown",
-    "Post the Short 2 days before the long as trailer — drives RELATED_VIDEO traffic (1489 views)"
+    "Focus Shorts on specific, high-intensity military or heroic actions (e.g., Longewala, Birsa Munda).",
+    "Use a clear, action-oriented title that highlights the 'how' or 'why' of a specific historical feat.",
+    "Avoid abstract or multi-part historical analysis in Shorts; keep them focused on one single, punchy event.",
+    "If a Short topic does not have a clear 'winner' or 'heroic' angle, do not produce it."
   ]
 }
