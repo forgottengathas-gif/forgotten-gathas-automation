@@ -1,28 +1,24 @@
 {
-  "at": "2026-12-18T17:57:35.575Z",
-  "medViewsPerDay": 5.55,
+  "at": "2026-12-20T05:08:01.173Z",
+  "medViewsPerDay": 5.06,
   "summary": [
-    "Prioritize 'Battle' and 'Empire' formats as they consistently outperform 'Mystery' and 'Freedom' themes.",
-    "Focus on figures or events that involve a clear, high-stakes conflict rather than abstract historical concepts.",
-    "Choose topics that allow for a strong emotional or moral turning point within the narrative.",
-    "Avoid niche or overly academic topics that fail to generate initial curiosity."
+    "Prioritize direct military clashes, defense of territory, and high-stakes battles over peaceful transitions or trade history (Battle format median: 315 views vs Freedom/Empire: ~70 views).",
+    "Choose historical figures undergoing clear adversarial conflict (e.g., Rani Durgawati fighting Mughals) rather than abstract post-war transformations.",
+    "Avoid broad regional or economic summaries like trade routes or naval expansion, which consistently generated the lowest views (33-43 views)."
   ],
   "title": [
-    "Start titles with the human or conflict-driven moment first, followed by the historical context.",
-    "Use high-impact keywords like 'युद्ध' (War), 'हार' (Defeat), or 'सच' (Truth) to drive clicks.",
-    "Keep titles under 80 characters to ensure they are fully readable on mobile devices.",
-    "Ensure the title promises a specific, grounded story rather than a vague historical overview."
+    "Put the key human conflict, betrayal, or specific question at the very beginning of the title.",
+    "Use curiosity gaps highlighting tactical turns or disputed outcomes (e.g., asking if Alexander lost to Porus or how trust was broken at Tarain).",
+    "Keep overall title length concise (under 80 characters) and include relevant impact emojis (like weapons or fire) for high-clash videos."
   ],
   "hook": [
-    "Start immediately with the climax or the most intense moment of the conflict in the first 5 seconds.",
-    "Avoid long, slow historical introductions; drop the viewer directly into the 'why it matters' moment.",
-    "Use a provocative question or a startling fact about the human cost to maintain retention past the 30-second mark.",
-    "Ensure the first 30 seconds explicitly address the conflict mentioned in the title."
+    "Start directly in media res within the first 5 seconds at the precise moment of crisis to fix the early drop-off problem.",
+    "State the central tension or moral dilemma before giving any territorial or family background.",
+    "Eliminate broad introductory channel greetings to retain viewers through the critical 30-second mark where retention currently drops sharply."
   ],
   "shorts": [
-    "Focus Shorts on specific, high-intensity military or heroic actions (e.g., Longewala, Birsa Munda).",
-    "Use a clear, action-oriented title that highlights the 'how' or 'why' of a specific historical feat.",
-    "Avoid abstract or multi-part historical analysis in Shorts; keep them focused on one single, punchy event.",
-    "If a Short topic does not have a clear 'winner' or 'heroic' angle, do not produce it."
+    "Select Short stories centered on specific numerical odds or named heroes facing immediate danger (e.g., 120 soldiers vs tanks).",
+    "Focus Short titles on dramatic single-action moments rather than administrative or logistical facts.",
+    "Keep Short titles action-driven and end consistently with '#shorts'."
   ]
 }
