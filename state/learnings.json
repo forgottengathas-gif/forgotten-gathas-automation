@@ -1,24 +1,28 @@
 {
-  "at": "2026-12-20T05:08:01.173Z",
-  "medViewsPerDay": 5.06,
+  "at": "2026-12-27T05:53:10.471Z",
+  "medViewsPerDay": 3.42,
   "summary": [
-    "Prioritize direct military clashes, defense of territory, and high-stakes battles over peaceful transitions or trade history (Battle format median: 315 views vs Freedom/Empire: ~70 views).",
-    "Choose historical figures undergoing clear adversarial conflict (e.g., Rani Durgawati fighting Mughals) rather than abstract post-war transformations.",
-    "Avoid broad regional or economic summaries like trade routes or naval expansion, which consistently generated the lowest views (33-43 views)."
+    "Focus on 'Battle' and 'Forgotten' formats as they have the highest median views.",
+    "Prioritize historical events involving direct conflict or high-stakes turning points.",
+    "Avoid abstract cultural or architectural topics unless they feature a dramatic human struggle.",
+    "Select subjects that allow for a clear 'Before vs. After' narrative structure."
   ],
   "title": [
-    "Put the key human conflict, betrayal, or specific question at the very beginning of the title.",
-    "Use curiosity gaps highlighting tactical turns or disputed outcomes (e.g., asking if Alexander lost to Porus or how trust was broken at Tarain).",
-    "Keep overall title length concise (under 80 characters) and include relevant impact emojis (like weapons or fire) for high-clash videos."
+    "Place the most dramatic human element or consequence at the very start of the title.",
+    "Use active verbs that imply a specific action or turning point (e.g., 'defeated', 'rebelled', 'broke').",
+    "Keep titles under 80 characters to ensure they are fully readable on mobile.",
+    "Avoid generic 'history of' or 'mystery of' prefixes; start with the specific event."
   ],
   "hook": [
-    "Start directly in media res within the first 5 seconds at the precise moment of crisis to fix the early drop-off problem.",
-    "State the central tension or moral dilemma before giving any territorial or family background.",
-    "Eliminate broad introductory channel greetings to retain viewers through the critical 30-second mark where retention currently drops sharply."
+    "Start with the most intense moment of the event, not the chronological beginning.",
+    "Pose a direct question about a specific decision or failure that changed history.",
+    "Use sound design or a strong visual prompt to establish the stakes within the first 5 seconds.",
+    "Avoid long historical context in the opening; jump straight into the conflict."
   ],
   "shorts": [
-    "Select Short stories centered on specific numerical odds or named heroes facing immediate danger (e.g., 120 soldiers vs tanks).",
-    "Focus Short titles on dramatic single-action moments rather than administrative or logistical facts.",
-    "Keep Short titles action-driven and end consistently with '#shorts'."
+    "Focus on 'Winner' themes: underdog victories or moments of defiance.",
+    "Use a clear, punchy title that highlights a specific achievement (e.g., 'How 120 soldiers stopped...').",
+    "Ensure the Short has a clear 'problem-solution' arc within 60 seconds.",
+    "If a topic doesn't have a clear, high-stakes narrative, do not produce it as a Short."
   ]
 }
