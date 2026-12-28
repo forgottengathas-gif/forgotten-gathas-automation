@@ -20,7 +20,14 @@ export const FILM = 'Unretouched 35mm motion picture still from a big-budget his
 // owner 2026-12-28 about the king's portrait: "ये बढ़िया है… इसी तरह का मुकुट वेशभूषा" (assets/king_look.jpg) → every royal person gets this richness, in the crown of their own time and region
 export const PORTRAIT = 'Premium 3D animated feature film look, expressive eyes, detailed skin with subsurface scattering, groomed hair, real-looking gold and cloth, cinematic warm key light, dark background, tack sharp, no text';
 export const isRoyal = c => /\b(king|queen|prince|princess|emperor|empress|maharaj\w*|raja|rani|sultan|nawab|peshwa|chhatrapati|samrat)\b/i.test(c?.rank || '');
-export const royal = c => /mughal|sultan|nawab|badshah|turban|pagdi|pagri|sarpech/i.test(`${c.rank} ${c.dress}`)
+// every Hindu king wears a carved crown, whatever the writer forgot; kings with their own headgear (turban, helmet, foreign crowns) keep it
+export const crowned = c => {
+  if (!/\b(king|emperor|maharaja|raja|samrat)\b/i.test(c.rank || '') || c.sex === 'woman' || /crown|mukuta|turban|pagdi|pagri|helmet|mughal|sultan|british|greek|persian|monk/i.test(`${c.rank} ${c.dress}`)) return c;
+  return { ...c, dress: 'tall rounded gold kirita-mukuta crown densely carved with floral relief and set with rubies, ' + s(c.dress).split(/,\s*/).filter(x => !/head-?band|diadem|circlet|bare head/i.test(x)).join(', ') };
+};
+export const royal = c => /white|plain|simple|widow|ochre/i.test(c.dress) && !/crown|mukuta/i.test(c.dress)
+  ? 'Truly noble: exactly the simple clothes described, finest hand-woven cloth with real folds, dignified posture, strong wise face, calm piercing eyes'
+  : /mughal|sultan|nawab|badshah|turban|pagdi|pagri|sarpech/i.test(`${c.rank} ${c.dress}`)
   ? 'Truly regal: a finely wrapped silk turban with a jewelled gold sarpech, feather and pearl strings, layered pearl, emerald and ruby necklaces, rich gold brocade cloth, jewelled belt, sword with a carved gold hilt, noble strong face, calm piercing eyes'
   : /queen|princess|empress|rani/i.test(c.rank)
   ? 'Truly regal: solid gold jewellery densely carved with fine relief, gold head ornament with rubies, long gold earrings, layered gold and emerald necklaces, armlets, crimson silk with a broad gold brocade border covering chest and shoulder, noble strong face, calm piercing eyes'
@@ -55,7 +62,7 @@ export async function makeBible(topic, script) {
     { check: d => {
       if (!d.era || !d.dress || !Array.isArray(d.cast) || !Array.isArray(d.places)) throw new Error('no bible');
       d.never = (d.never || []).map(s).filter(Boolean).slice(0, 20);
-      d.cast = d.cast.filter(c => c.id && c.name && /^(man|woman|boy|girl)$/.test(c.sex)).slice(0, 10);
+      d.cast = d.cast.filter(c => c.id && c.name && /^(man|woman|boy|girl)$/.test(c.sex)).slice(0, 10).map(crowned);
       const lost = [...speakers, ...(hero ? [hero] : [])].filter(n => !castByName(d, n)); if (lost.length) throw new Error('no cast for ' + lost.join(', '));
       return d; }, strong: true, timeoutMs: 200000, temperature: 0.4 });
   log(`director: bible by ${model}: ${data.cast.map(c => `${c.id}(${c.sex} ${c.age} ${c.rank})`).join(', ')} | places ${data.places.map(p => p.id).join(', ')}`);
