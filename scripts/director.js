@@ -25,13 +25,14 @@ export const crowned = c => {
   if (!/\b(king|emperor|maharaja|raja|samrat)\b/i.test(c.rank || '') || c.sex === 'woman' || /crown|mukuta|turban|pagdi|pagri|helmet|mughal|sultan|british|greek|persian|monk/i.test(`${c.rank} ${c.dress}`)) return c;
   return { ...c, dress: 'tall rounded gold kirita-mukuta crown densely carved with floral relief and set with rubies, ' + s(c.dress).split(/,\s*/).filter(x => !/head-?band|diadem|circlet|bare head/i.test(x)).join(', ') };
 };
-export const royal = c => /white|plain|simple|widow|ochre/i.test(c.dress) && !/crown|mukuta/i.test(c.dress)
+export const royal = c => (/white|plain|simple|widow|ochre/i.test(c.dress) && !/crown|mukuta/i.test(c.dress)
   ? 'Truly noble: exactly the simple clothes described, finest hand-woven cloth with real folds, dignified posture, strong wise face, calm piercing eyes'
   : /mughal|sultan|nawab|badshah|turban|pagdi|pagri|sarpech/i.test(`${c.rank} ${c.dress}`)
   ? 'Truly regal: a finely wrapped silk turban with a jewelled gold sarpech, feather and pearl strings, layered pearl, emerald and ruby necklaces, rich gold brocade cloth, jewelled belt, sword with a carved gold hilt, noble strong face, calm piercing eyes'
   : /queen|princess|empress|rani/i.test(c.rank)
   ? 'Truly regal: solid gold jewellery densely carved with fine relief, gold head ornament with rubies, long gold earrings, layered gold and emerald necklaces, armlets, crimson silk with a broad gold brocade border covering chest and shoulder, noble strong face, calm piercing eyes'
-  : 'Truly regal: the crown is a tall rounded tower of solid gold, densely covered with deeply carved floral relief and set with rubies, with a small carved finial on top, never a smooth cone; long carved gold earrings, layered gold and emerald necklaces, jewelled gold armlets, crimson silk with a broad gold brocade border over one shoulder, carved gold belt, sword with a gold hilt, noble strong face, calm piercing eyes';
+  : 'Truly regal: the crown is a tall rounded tower of solid gold, densely covered with deeply carved floral relief and set with rubies, with a small carved finial on top, never a smooth cone; long carved gold earrings, layered gold and emerald necklaces, jewelled gold armlets, crimson silk with a broad gold brocade border over one shoulder, carved gold belt, sword with a gold hilt, noble strong face, calm piercing eyes')
+  .replace('crimson silk with', /crimson|\bred\b|green|blue|indigo|purple|plum|yellow|saffron|white/i.test(c.dress) ? 'silk in the described colour with' : 'crimson silk with');
 export const FILM3D = 'High-end 3D animated feature film still, stylized realistic characters with expressive glossy eyes and individual faces, soft skin with subsurface scattering, finely groomed hair strands, ' +
   'richly detailed woven cloth, physically based materials, tactile stone and dust, cinematic lighting with warm key light and cool rim light, volumetric sun rays, shallow depth of field, global illumination, candid moment in the middle of an action. ' +
   'Everyone has exactly two arms. One single full-frame picture, no writing anywhere.';
@@ -182,6 +183,7 @@ export async function castPortraits(bible, dir, save = () => {}) {
       `Looking just past the camera, calm, head and chest in frame, plain dark stone wall behind. ${isRoyal(c) ? royal(c) + '. ' : ''}${s(extra)}. ${env.AGNES_API_KEY ? PORTRAIT : FILM3D}`;
     await fluxRaw(p, c.ref, { width: 768, height: 768 });
   };
+  bible.cast = bible.cast.map(c => c.checked ? c : crowned(c));
   for (const c of bible.cast) {
     c.ref = path.join(dir, `cast_${c.id}.jpg`);
     if (c.checked && fs.existsSync(c.ref)) continue;
