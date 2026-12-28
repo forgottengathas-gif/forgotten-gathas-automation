@@ -24,6 +24,15 @@ const TRUE = 'HONESTY: never put an opinion or sentence in the mouth of a named 
   'EVERY one of them says so in the sentence itself ("कहा जाता है", "लोककथा है", "इसका पक्का प्रमाण नहीं मिलता"), and no chapter may rest on it. No claims like "no engineer today could repeat this". Numbers and dates must agree with each other through the whole film. ' +
   'Attacks and destruction are told neutrally, about that ruler and that order only, never about a community. ';
 
+// learned from the owner's reference "हनुमानगढ़ी का रहस्य" (2026-12-28, 1.5 lakh views in 2 days): the ORDER of telling, never its sentences
+const STORYTELLING = 'HOW THE STORY HOLDS THE VIEWER: (1) The opening is one contradiction nobody expects about the subject, then two or three concrete teasers from later in the film (a number, an unlikely person, a year of danger), then the one big question. ' +
+  '(2) Go from wide to narrow: the city or land, then the one place or person in it, then the strange detail which raises the first WHY. ' +
+  '(3) Every chapter answers the question the chapter before left open and ends by opening the next one, in a plain statement of what is still unexplained (a real question mark at most 3 times after the opening). ' +
+  '(4) Keep belief and record apart, in this order: first the legend told warmly as a scene, then one line saying it is a belief, then what documents really show. That honesty is a strength, never a lecture. ' +
+  '(5) Change the kind of chapter each time: belief, politics, a human story, how the building works, daily life, conflict, today. ' +
+  '(6) The strongest teaser of the opening is paid off only in the last third. (7) The last minute returns to the first picture with a new meaning. ' +
+  'Do better than such films usually do: no list of festivals or opening hours, no sentence said twice, no summary of what was just told. ';
+
 function normScenes(d) {
   const scenes = (d.scenes || []).map(x => {
     const text = String(x.text || x.narration || '').trim(), n = text.split(/\s+/).length;
@@ -38,7 +47,7 @@ export async function outline(topic, top = false) {
   const minutes = Math.round(TARGET / 135);
   const chapters = Math.max(5, Math.round(TARGET / 300));
   const { data } = await aiJson(
-    `${NARRATOR}\n\nPlan a ${minutes}-minute Hindi documentary on: ${topic.topic}\nHook angle: ${topic.angle}\n` +
+    `${NARRATOR}\n\nPlan a ${minutes}-minute Hindi documentary on: ${topic.topic}\nHook angle: ${topic.angle}\n${STORYTELLING}\n` +
     `A cold open in the middle of the decisive moment, then ${chapters} chapters that build tension (the world before, ` +
     `the people, the stakes, rising trouble, the turn, the climax, the aftermath, the forgotten detail), and an ending ` +
     `that pays off the opening. List only facts you are confident are documented.\n` +
@@ -105,7 +114,7 @@ async function writeFilm(topic, plan, top = false) {
     `CHAPTERS: each one starts exactly where the one before stopped and moves the story FORWARD: a new event, a new problem, a new method, a new person. Never start the story again, never sum up, never say one thing twice in other words. ` +
     `Every scene answers "and then what happened?" or "but how did they do it?" with something concrete: a tool, a number, a trick, a decision, a danger, a mistake, a price paid. Praise without a fact is filler and forbidden. ` +
     `A listener who knows nothing must understand everything: explain in plain spoken Hindi how and why, with a comparison from daily life where it helps.\n` +
-    `Write for the eye: every scene is something a camera can film in ${plan.era}. ${SPEAK}\n${TRUE}\n` +
+    `Write for the eye: every scene is something a camera can film in ${plan.era}. ${SPEAK}\n${TRUE}\n${STORYTELLING}\n` +
     `ENDING: ${plan.ending}; pay off the cold open, one line why this gatha matters today, one short last line asking which forgotten gatha to tell next.\n` +
     `Grammar must be perfect natural Hindi, correct gender and tense, every sentence complete.\nReturn JSON ${FILM_SHAPE}`;
   const o = { strong: true, timeoutMs: 280000 };

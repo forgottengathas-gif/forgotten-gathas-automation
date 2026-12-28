@@ -344,6 +344,11 @@ async function main() {
     const fmt = nextFormat();
     let topic;
     if (forcedTopic) topic = { topic: forcedTopic, angle: args.includes('--angle') ? args[args.indexOf('--angle') + 1] : '', title: forcedTopic, format: fmt.id };
+    else if (rj(path.join(STATE, 'next_topics.json'), []).length) {   // topics the owner asked for go first, in his order
+      const wish = rj(path.join(STATE, 'next_topics.json'), []), t = wish.shift();
+      topic = { format: fmt.id, title: t.topic, angle: '', ...t };
+      wj(path.join(STATE, 'next_topics.json'), wish);
+    }
     else {
       const trend = await researchTrends(fmt);
       const audience = await competitorDemand(trend).catch(e => { log('competitor analysis skipped:', e.message.slice(0, 120)); return null; });
