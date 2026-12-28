@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT, env, log } from './lib.js';
+import { heldFor } from './hold.js';
 import { folder, list, download, move, remove, usage, QUEUE, PUBLISHED } from './drive.js';
 import { upload, setThumbnail, api, ensurePlaylist, addToPlaylist } from './yt.js';
 import { seoPack } from './seo.js';
@@ -50,10 +51,12 @@ const hour = Number(env.PUBLISH_HOUR_UTC || 14);   // 14:00 UTC = 7:30 PM IST
 if (!FORCE && !days.includes(new Date().getUTCDay())) { log('not a publish day'); process.exit(0); }
 if (String(env.YT_ENABLED).toLowerCase() !== 'true') { log('YT_ENABLED is not true → not publishing'); process.exit(0); }
 
+const held = heldFor();
 const queue = await list(qid);
 const ready = queue.filter(f => f.appProperties?.kind === 'final.mp4');
 // approval gate (owner 2026-11-02): only videos whose final.mp4 is ⭐ starred in Google Drive go out
-const runs = [...new Set(ready.filter(f => f.starred || String(env.REQUIRE_APPROVAL).toLowerCase() === 'false').map(f => f.appProperties.run))].sort();
+const runs = [...new Set(ready.filter(f => f.starred || String(env.REQUIRE_APPROVAL).toLowerCase() === 'false').map(f => f.appProperties.run))].sort()
+  .filter(r => !held || r === held);   // while a film is awaited only that film may go out
 log(`queue: ${ready.length} ready, ${runs.length} approved`, JSON.stringify(await usage()));
 if (!runs.length) { log(ready.length ? 'waiting for approval: star the video in Drive folder "Forgotten Gathas Queue"' : 'WARNING: queue empty'); process.exit(0); }
 const run = runs[0];

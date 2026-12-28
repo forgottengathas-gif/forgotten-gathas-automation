@@ -3,6 +3,7 @@
 // YouTube Short (description links the full video) → Facebook Reel → Instagram Reel; the day's first Short also goes
 // out as a Facebook + Instagram Story. Every platform is marked in Drive right after it succeeds → never twice.
 // Usage: node scripts/publish_shorts.js
+import './hold.js';   // must stay first: stops everything while a film is awaited
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, env, log } from './lib.js';
