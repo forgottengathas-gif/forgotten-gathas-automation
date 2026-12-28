@@ -7,7 +7,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT, env, log, tts, TTS_MODELS, fluxRaw } from './lib.js';
 import { makeThumb } from './thumb.js';
-import { makeBible, makeShots, castPortraits, paintShot, promptOf, motionOf, thumbPrompt, castByName } from './director.js';
+import { makeBible, makeShots, castPortraits, paintShot, promptOf, motionOf, cineOf, thumbPrompt, castByName } from './director.js';
 import { checkThumb, checkClip, note } from './eye.js';
 import { sayLine, talkClips } from './talk.js';
 import { renderFilm, dur } from './film.js';
@@ -35,7 +35,7 @@ fs.mkdirSync(STATE, { recursive: true }); fs.mkdirSync(RUNS, { recursive: true }
 const rj = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const wj = (f, o) => { fs.writeFileSync(f + '.tmp', JSON.stringify(o, null, 2)); fs.renameSync(f + '.tmp', f); };
 const flag = (k, d = 'false') => String(env[k] ?? d).toLowerCase() === 'true';
-const IMAGES_PER_RUN = Number(env.IMAGES_PER_RUN || 70);
+const IMAGES_PER_RUN = Number(env.IMAGES_PER_RUN || (env.AGNES_API_KEY ? 200 : 70));   // Agnes has no daily count
 const VOICE = env.VOICE || 'Algenib';   // owner 2026-11-13: Algenib, louder, no static
 
 function currentRun() {
@@ -182,7 +182,7 @@ async function step(r) {
         save(r); } return out; };
     // 0. owner 2026-12-28: "as many shots as possible like a Disney/Hollywood film" → EVERY shot by Agnes Video 2.5 Flash (free offer), the ones the agent refuses once more
     if (env.AGNES_API_KEY && !s.agnesDone) {
-      const make = (xs, seed) => { const jf = path.join(dir, 'agnes.json'); fs.writeFileSync(jf, JSON.stringify(xs.map(job)));
+      const make = (xs, seed) => { const jf = path.join(dir, 'agnes.json'); fs.writeFileSync(jf, JSON.stringify(xs.map(x => ({ ...job(x), prompt: cineOf(s.bible, x.h) }))));
         try { execFileSync('python', [path.join(ROOT, 'scripts', 'agnes_clips.py'), jf, String(env.AGNES_MIN || 170), String(seed)], { stdio: 'inherit', timeout: 200 * 60e3, env: { ...process.env, AGNES_API_KEY: env.AGNES_API_KEY } }); } catch (e) { log('agnes:', String(e.message).slice(0, 140)); } };
       const missing = () => list.filter(x => !fs.existsSync(clipOf(x))); s.agnesRuns = (s.agnesRuns || 0) + 1; save(r);
       make([...missing().filter(x => x.x.speaker || x.n < 14), ...missing().filter(x => !(x.x.speaker || x.n < 14))], 6 + s.agnesRuns); await inspect();
@@ -229,8 +229,8 @@ async function step(r) {
   if (s.stage === 'render') {
     const all = scenes(), list = shots(), title = s.script.pack.thumb_text;
     const lastOfOpen = all.filter(x => x.ci === 0 && !x.speaker).length ? all.findLastIndex(x => x.ci === 0 && !x.speaker) : -1;
-    const film = all.map((x, i) => ({ text: x.text, speaker: x.speaker, wav: x.speaker ? null : path.join(dir, `vo${n3(i)}.wav`),
-      shots: list.filter(y => y.i === i).map((y, k, a) => ({ graphic: y.h.graphic || null, clip: y.mot, still: y.img, label: k === 0 ? x.label : '', title: i === lastOfOpen && k === a.length - 1 ? title : null })) }))
+    const film = all.map((x, i) => ({ mood: s.script.chapters[x.ci]?.mood, text: x.text, speaker: x.speaker, wav: x.speaker ? null : path.join(dir, `vo${n3(i)}.wav`),
+      shots: list.filter(y => y.i === i).map((y, k, a) => ({ graphic: y.h.graphic || null, host: !!y.h.host, clip: y.mot, still: y.img, label: k === 0 ? x.label : '', title: i === lastOfOpen && k === a.length - 1 ? title : null })) }))
       .filter(x => x.wav || fs.existsSync(x.shots[0].clip));     // a spoken line without its clip is left out
     const kept = all.filter((x, i) => !x.speaker || fs.existsSync(list.find(y => y.i === i).mot));
     log('render', film.length, 'scenes,', list.length, 'shots');

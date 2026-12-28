@@ -31,3 +31,6 @@ All assets are free and safe for commercial use.
 - three.js (MIT) draws `graphics/build.html` and `graphics/many.html`; all models in them are our own code.
 - MuseTalk 1.5 (MIT code and weights, commercial use allowed), face points from MediaPipe (Apache-2.0), sd-vae-ft-mse (MIT), Whisper tiny (MIT).
 - Wan 2.2 (Apache-2.0) for moving clips; Khand (OFL) for the golden numbers.
+
+- Moving shots and start pictures: Agnes Video 2.5 Flash and Agnes Image 2.5 Flash (agnes-ai.com; their terms give the user the output, AI use is disclosed in the description)
+- Colour looks (assets/luts): our own, made by scripts/make_luts.py

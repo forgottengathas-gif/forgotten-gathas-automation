@@ -10,24 +10,32 @@ def api(path, body=None):
     r = urllib.request.Request(B + path, json.dumps(body).encode() if body else None, {'Authorization': 'Bearer ' + K, 'Content-Type': 'application/json', 'User-Agent': 'curl/8'})
     return json.load(urllib.request.urlopen(r, timeout=90))
 if gh('release', 'view', TAG, ok=False).returncode: gh('release', 'create', TAG, '--prerelease', '--title', 'Frames (temporary)', '--notes', 'Start pictures for moving shots, removed after use.')
-wait, done, bad, k, gap, last, named = [], 0, 0, 0, 62, 0, []
+wait, done, bad, k, gap, last, named, sent, full = [], 0, 0, 0, 62, 0, [], {}, 0
 def finish(w, v):
     global done
     urllib.request.urlretrieve(v['url'], w['out'] + '.part'); os.replace(w['out'] + '.part', w['out']); done += 1; print('clip', os.path.basename(w['out']), w['s'], 's film,', round(time.time() - w['t']), 's', flush=True)
+def put(src, out, kind):
+    """our picture or voice at a public address for the few minutes the service needs it"""
+    if src in sent: return sent[src]
+    n = uuid.uuid4().hex[:16] + ('.jpg' if kind == 'v' else '.mp3'); f = os.path.join(os.path.dirname(os.path.abspath(out)), n)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src] + (['-vf', 'scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080', '-q:v', '2'] if kind == 'v' else ['-b:a', '192k']) + [f], check=True)
+    gh('release', 'upload', TAG, f); os.remove(f); named.append(n); sent[src] = f'https://github.com/{REPO}/releases/download/{TAG}/{n}'; return sent[src]
 try:
     while (k < len(J) or wait) and time.time() < END and bad < 8:
         if k < len(J) and len(wait) < 6 and time.time() - last >= gap and time.time() < END - 400:
-            j = J[k]; n = uuid.uuid4().hex[:16] + '.jpg'; f = os.path.join(os.path.dirname(os.path.abspath(j['out'])), n); s = str(min(12, max(4, math.ceil(float(j['seconds']) + .1))))
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', j['image'], '-vf', 'scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720', '-q:v', '2', f], check=True); gh('release', 'upload', TAG, f); os.remove(f); named.append(n)
-            last = time.time()
+            j = J[k]; s = str(min(12, max(4, math.ceil(float(j['seconds']) + .1)))); pic = put(j['image'], j['out'], 'v'); last = time.time()
+            body = {'model': M, 'prompt': j['prompt'], 'seconds': s, 'size': '720P', 'seed': SEED}
+            if j.get('audio'): body.update(mode='reference', images=[pic], audios=[put(j['audio'], j['out'], 'a')], aspect_ratio='16:9')
+            else: body.update(mode='keyframe', first_frame=pic)
             try:
-                v = api('/v1/videos', {'model': M, 'prompt': j['prompt'] + ' Only natural sounds of the place, no music, no speech.', 'mode': 'keyframe', 'first_frame': f'https://github.com/{REPO}/releases/download/{TAG}/{n}', 'seconds': s, 'size': '720P', 'aspect_ratio': '16:9', 'seed': SEED})
-                wait.append({'id': v.get('video_id') or v['id'], 'out': j['out'], 't': time.time(), 's': s}); k += 1
+                v = api('/v1/videos', body); wait.append({'id': v.get('video_id') or v['id'], 'out': j['out'], 't': time.time(), 's': s}); k += 1; gap = 62; full = 0
             except urllib.error.HTTPError as e:
                 m = e.read().decode('utf8', 'ignore')[:260]
-                if e.code == 429: gap = min(300, gap + 20); print('asked too fast, gap', gap, m[:120], flush=True); bad += .5
+                if e.code == 503 or 'queue' in m: gap = 25; full += 1; print('queue full', full, flush=True) if full % 5 == 1 else None   # busy, not refused: knock again
+                elif e.code == 429: gap = min(300, gap + 20); print('asked too fast, gap', gap, m[:160], flush=True); bad += .5
                 elif e.code in (401, 402, 403): print('STOP: key or free offer refused:', e.code, m, flush=True); break
                 else: print('refused', os.path.basename(j['out']), e.code, m, flush=True); k += 1; bad += 1
+            except Exception as e: print('no answer', str(e)[:100], flush=True); bad += .5
         for w in wait[:]:
             try: v = api(f"/agnesapi?video_id={w['id']}&model_name={M}")
             except Exception as e: v = {'status': 'busy'}

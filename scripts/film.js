@@ -37,6 +37,15 @@ export function fewLabels(segs, total) {
   }
 }
 
+// owner 2026-12-28 "कलर ग्रेडिंग भी अच्छा से": every shot is first brought to the same exposure (so cuts don't jump), then gets our own film look by the
+// chapter's mood (assets/luts, scripts/make_luts.py), a soft glow around the lights, vignette and fine grain. Drawn graphics keep their own colours.
+function light(clip) {   // mean brightness of 5 frames → gentle gamma, never a flat or washed picture
+  try { const b = execFileSync('ffmpeg', ['-v', 'error', '-i', clip, '-vf', `fps=${(5 / Math.max(dur(clip), 1)).toFixed(3)},scale=64:36,format=gray`, '-frames:v', '5', '-f', 'rawvideo', '-'], { maxBuffer: 1e7 });
+    const y = b.reduce((a, v) => a + v, 0) / b.length / 255; return Math.min(1.28, Math.max(0.92, 1 + (0.37 - y) * 1.5)); } catch { return 1; }
+}
+const lut = m => path.join(ROOT, 'assets', 'luts', `${['epic', 'war', 'suspense', 'sad', 'host'].includes(m) ? m : 'epic'}.cube`).replace(/\\/g, '/').replace(':', '\\:');
+export const gradeOf = (clip, mood) => `eq=gamma=${light(clip).toFixed(3)},format=gbrp,lut3d=file='${lut(mood)}':interp=tetrahedral,split[ga][gb];[gb]scale=iw/4:-2,curves=all='0/0 0.62/0 1/1',gblur=sigma=14,scale=${W}:${H}[gl];` +
+  `[ga][gl]blend=all_mode=screen:all_opacity=0.16,format=yuv444p,vignette=PI/9`;
 // scenes: [{ text, wav | null, speaker, shots: [{ clip, still, label, title, weight }] }] → {final, total, starts}
 export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'final.mp4', tail = 0.35, fresh = false, tempo = 1 } = {}) {
   const T = path.join(dir, 'film'); if (fresh) fs.rmSync(T, { recursive: true, force: true }); fs.mkdirSync(T, { recursive: true });
@@ -83,7 +92,7 @@ export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'fi
     const need = g.n / FPS, have = dur(g.clip), slow = Math.max(1, need / (have - 0.09));
     // one gentle grade for all clips: soft contrast, a breath of grain, so AI clips and stills sit together
     const base = `[0:v]setpts=${slow.toFixed(4)}*(PTS-STARTPTS),${slow > 1.04 ? 'minterpolate=fps=24:mi_mode=blend,' : ''}fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},` +
-      `eq=contrast=1.03:saturation=1.04,vignette=PI/10,noise=alls=3:allf=t,setsar=1[b]`;
+      `${g.clip.endsWith('_graphic.mp4') ? 'null' : gradeOf(g.clip, g.h.host ? 'host' : g.p.s.mood)},noise=alls=4:allf=t,setsar=1[b]`;
     const gold = g.title || g.label, raw = gold ? g.out.replace(/\.mp4$/, '_b.mp4') : g.out;
     ff(['-i', g.clip, '-filter_complex', base.replace(/\[b\]$/, '') + `,trim=end_frame=${g.n},setpts=PTS-STARTPTS,format=yuv420p,${COL}[v]`, '-map', '[v]', '-frames:v', String(g.n), '-r', String(FPS),
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-an', raw]);

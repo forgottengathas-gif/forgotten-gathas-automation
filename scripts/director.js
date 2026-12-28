@@ -6,7 +6,7 @@
 // same person, dress and place read exactly the same in every shot. eye.js checks each finished picture against it.
 import fs from 'node:fs';
 import path from 'node:path';
-import { aiJson, log, fluxRaw } from './lib.js';
+import { aiJson, log, fluxRaw, env } from './lib.js';
 import { checkShot, checkPortrait, sameFaces, note } from './eye.js';
 
 const s = x => String(x ?? '').replace(/\s+/g, ' ').trim().replace(/[.;,]+$/, '');
@@ -17,6 +17,14 @@ export const FILM = 'Unretouched 35mm motion picture still from a big-budget his
   'everything lifelike and tangible. One single full-frame picture, no writing anywhere.';
 // Owner 2026-12-28: "डिज्नी स्टाइल वाला लगा दो, जैसे फैसिनेटिंग सीक्रेट्स" and then "हर जगह वैसा ही मत लगा देना, दोनों को मिक्स करो":
 //   the people of the story = premium 3D animated film; today (host), land, building, objects = real film. One person never changes look.
+// owner 2026-12-28 about the king's portrait: "ये बढ़िया है… इसी तरह का मुकुट वेशभूषा" (assets/king_look.jpg) → every royal person gets this richness, in the crown of their own time and region
+export const PORTRAIT = 'Premium 3D animated feature film look, expressive eyes, detailed skin with subsurface scattering, groomed hair, real-looking gold and cloth, cinematic warm key light, dark background, tack sharp, no text';
+export const isRoyal = c => /\b(king|queen|prince|princess|emperor|empress|maharaj\w*|raja|rani|sultan|nawab|peshwa|chhatrapati|samrat)\b/i.test(c?.rank || '');
+export const royal = c => /mughal|sultan|nawab|badshah|turban|pagdi|pagri|sarpech/i.test(`${c.rank} ${c.dress}`)
+  ? 'Truly regal: a finely wrapped silk turban with a jewelled gold sarpech, feather and pearl strings, layered pearl, emerald and ruby necklaces, rich gold brocade cloth, jewelled belt, sword with a carved gold hilt, noble strong face, calm piercing eyes'
+  : /queen|princess|empress|rani/i.test(c.rank)
+  ? 'Truly regal: solid gold jewellery densely carved with fine relief, gold head ornament with rubies, long gold earrings, layered gold and emerald necklaces, armlets, crimson silk with a broad gold brocade border covering chest and shoulder, noble strong face, calm piercing eyes'
+  : 'Truly regal: the crown is a tall rounded tower of solid gold, densely covered with deeply carved floral relief and set with rubies, with a small carved finial on top, never a smooth cone; long carved gold earrings, layered gold and emerald necklaces, jewelled gold armlets, crimson silk with a broad gold brocade border over one shoulder, carved gold belt, sword with a gold hilt, noble strong face, calm piercing eyes';
 export const FILM3D = 'High-end 3D animated feature film still, stylized realistic characters with expressive glossy eyes and individual faces, soft skin with subsurface scattering, finely groomed hair strands, ' +
   'richly detailed woven cloth, physically based materials, tactile stone and dust, cinematic lighting with warm key light and cool rim light, volumetric sun rays, shallow depth of field, global illumination, candid moment in the middle of an action. ' +
   'Everyone has exactly two arms. One single full-frame picture, no writing anywhere.';
@@ -36,7 +44,7 @@ export async function makeBible(topic, script) {
     `Fix the world of the film, in ENGLISH, precise and visual, true to archaeology, sculpture and paintings of exactly that century and region:\n` +
     `Return JSON {"era":"exact years + kingdom","place":"region, state, country","world":"land, vegetation, stone, houses, streets in 25 words",` +
     `"dress":{"king":"…","queen":"…","noble man":"…","noble woman":"…","soldier":"…","officer":"…","priest":"…","craftsman":"…","male labourer":"…","female labourer":"…","villager man":"…","villager woman":"…"} ` +
-    `(leave out ranks that never appear, add ranks the script needs, e.g. "British officer", "sailor", "1971 Indian Army soldier"; each: cloth, colour, how it is worn, head, hair, jewellery, weapon, 20-30 words; stitched clothes, turbans, chainmail only if that century and region had them; women always decently covered: chest and hips wrapped in cloth; an ancient or medieval Hindu king wears a tall ornate gold kirita-mukuta crown as on temple sculptures: a high rounded tower of gold densely covered with carved floral relief and gems, and a narrow unstitched shoulder cloth),` +
+    `(leave out ranks that never appear, add ranks the script needs, e.g. "British officer", "sailor", "1971 Indian Army soldier"; each: cloth, colour, how it is worn, head, hair, jewellery, weapon, 20-30 words; stitched clothes, turbans, chainmail only if that century and region had them; women always decently covered: chest and hips wrapped in cloth; an ancient or medieval Hindu king wears a tall ornate gold kirita-mukuta crown as on temple sculptures: a high rounded tower of gold densely covered with carved floral relief and rubies with a small finial, long gold earrings, layered gold and emerald necklaces, jewelled armlets, crimson silk with a broad gold brocade border over one shoulder, carved gold belt; a Rajput or Maratha king a jewelled turban with sarpech, a Mughal emperor a jewelled turban and jama, equally rich),` +
     `"never":["12-18 things a painter could wrongly add that did not exist there then, e.g. cranes, cars, wires, glasses, steel helmets, printed cloth, domes"],` +
     `"cast":[{"id":"short latin id","name":"exactly as written in the Hindi script, in DEVANAGARI","also":["other Devanagari words the script uses for the same person"],"sex":"man" or "woman","age":45,"rank":"one of the dress ranks","face":"face shape, nose, eyes, skin tone, one mark: 15 words","hair":"hair and beard: 10 words","dress":"this person's own fixed clothes: colours, jewellery, 20 words"}] ` +
     `(every person the script follows, 2 to 8${speakers.length ? `; these people SPEAK and must be in the cast under exactly these names: ${speakers.join(', ')}` : ''}; make them clearly DIFFERENT from each other: age, face shape, nose, beard or none, build, skin tone),` +
@@ -81,11 +89,12 @@ export async function makeShots(bible, chapter, ci, prev = '') {
     `Break every scene into shots of 4-6 seconds (about 10-15 Hindi words each): 1 shot for a short scene, 2 for a normal one, 3 for a long one. ` +
     `RULES: the picture shows exactly what the words of that moment say, a thing one can film, never a symbol. `+
     `Describe the body: which hand holds what, bent, kneeling, climbing, seen from behind or the side; people work at different things, never in a row, never posing, never holding up a drawing. Something MOVES in every shot. Never the same framing twice in a row: ` +
+    `choose "cam" like a great film director: rise or pull for scale, push for tension and faces, follow only for people walking, low for power, still for violent action; never the same twice in a row; ` +
     `mix very wide, wide, medium, close-up of a face, close-up of hands or an object. Name people only by cast id; everybody else goes into "others" with rank and number. ` +
     `If the scene talks about today or how we know this, use "host": true (our historian at his desk) at most once per chapter. ` +
     `EXPLAINING GRAPHICS (drawn by code, few and only where they explain better than a scene): when the words name a striking countable number of trucks, soldiers, labourers, people or elephants (200 to 30000), the LAST shot of that scene gets "graphic":{"page":"many","q":{"n":20000,"thing":"truck|man|elephant","word":"the Hindi noun, one word, Devanagari"}}; ` +
     `when the words explain that a temple was cut out of the rock from the top down (dir down) or raised stone by stone (dir up), "graphic":{"page":"build","q":{"dir":"down|up"}}. Still describe a normal shot in "doing" as reserve. ` +
-    `Return JSON {"scenes":[{"i":0,"shots":[{"who":["cast id"],"others":"e.g. about thirty male labourers and ten female labourers, or empty","doing":"what they do, one clear action, 15-25 words, English","place":"place id or a short description","light":"time of day and weather","size":"very wide|wide|medium|close face|close detail","moves":"how the PEOPLE and things move and live in these 5 seconds (walk, lift, turn the head, breathe, cloth in the wind, dust), 12-16 words, never a camera move","host":false,"sound":"3-6 words of natural sound"}]}]}`,
+    `Return JSON {"scenes":[{"i":0,"shots":[{"who":["cast id"],"others":"e.g. about thirty male labourers and ten female labourers, or empty","doing":"what they do, one clear action, 15-25 words, English","place":"place id or a short description","light":"time of day and weather","size":"very wide|wide|medium|close face|close detail","moves":"how the PEOPLE and things move and live in these 5 seconds (walk, lift, turn the head, breathe, cloth in the wind, dust), 12-16 words, never a camera move","action":"the same moment as a gripping film beat, 30-45 words, English: what the main person does step by step with effort (wind-up, blow or step, reaction, breath), the feeling in the face, and what happens at the same time behind; powerful, never idle standing, never a camera word","cam":"push|rise|pull|follow|low|still","host":false,"sound":"3-6 words of natural sound"}]}]}`,
     { check: d => {
       if (!Array.isArray(d.scenes)) throw new Error('no shots');
       const by = Object.fromEntries(d.scenes.map(x => [Number(x.i), (x.shots || []).filter(h => h.doing || h.host)]));
@@ -130,6 +139,26 @@ export const CAMERA = 'Camera on a heavy tripod: perfectly steady and calm, no s
   'The people are fully alive: they breathe, blink, shift their weight, finish their movements with real effort.';
 // camera moves a writer slipped in are taken out by code
 export const calm = t => s(t).split(/(?<=[.;,])\s+|\s+(?=while (?:the )?camera|as (?:the )?camera)/i).filter(x => !/camera|\bpans?\b|\bpanning|zoom|push-?in|crane|dolly|tracking|aerial flight|orbit|tilt/i.test(x)).join(' ').replace(/[,;]\s*$/, '');
+// owner 2026-12-28 "वीडियो को जितना ज़्यादा सिनेमैटिक बना सके": for Agnes Video 2.5 every shot is written like a film shot, in the order of its guide
+// (subject → action with effort and reaction → one heavy slow camera move → light → sound → what must stay). Still no swinging from side to side.
+export const CAMS = {
+  push: 'heavy slow cinematic push-in towards the subject, ending closer and more intense',
+  rise: 'majestic slow crane rise that reveals how enormous the place is',
+  pull: 'slow powerful pull-back that reveals the huge scale around the subject',
+  follow: 'smooth tracking directly in front of or behind the walking person at walking pace, deep parallax',
+  low: 'low heroic angle close to the ground, barely creeping forward',
+  still: 'locked-off camera, all the energy is in the scene itself',
+};
+export function cineOf(bible, shot) {
+  if (shot.host) return `Premium documentary film scene, present day. The old historian at his desk: ${s(shot.doing)}. ${calm(shot.action) || calm(shot.moves)}. He breathes, blinks, his hands move with meaning, the lamp flame flickers, dust floats in the light. Camera: ${CAMS.push}. ` +
+    'Warm lamp light, deep shadows, shallow depth of field, 35 mm film look. Sound: quiet room, paper, soft clock. His face, glasses, hair, clothes and the room stay exactly as in the first frame. No music, no speech, no text.';
+  const people = castOf(bible, shot).map(c => `the ${c.age}-year-old ${c.sex} (${s(c.rank)})`).join(' and ');
+  return `${is3d(shot) ? 'Big-budget 3D animated feature film scene' : 'Epic live-action historical feature film scene'}, ${s(bible.era)}, ${s(bible.place)}. ${[people, s(shot.others)].filter(Boolean).join(', ')}: ${s(shot.doing)}. ` +
+    `${calm(shot.action) || calm(shot.moves)}. ${shot.line ? 'The person speaks with strong feeling, clear natural lip movement, expressive eyes and hands. ' : ''}` +
+    'Real weight, momentum and effort: bodies wind up, strike or step, recoil and breathe; cloth, hair and dust react; everybody in the background keeps working and moving on their own. ' +
+    `Camera: ${CAMS[shot.cam] || CAMS.push}, one single continuous take, smooth and heavy, no shake, no swinging sideways. ${s(shot.light)}, dramatic rim light, volumetric dust and sun rays, shallow depth of field, rich film colours. ` +
+    `Sound: ${s(shot.sound) || 'natural sounds of the place'}. ${shot.line ? '' : 'Nobody speaks. '}No music. Faces, clothes, every tool and the place keep exactly their shape and look from the first frame, nobody appears or vanishes, no text.`;
+}
 export function motionOf(bible, shot) {
   const people = shot.host ? 'the old historian' : castOf(bible, shot).map(c => `the ${c.age}-year-old ${c.sex}`).join(' and ');
   return `${is3d(shot) ? 'High quality 3D animated feature film, sharp stable faces' : 'Real film footage'}${shot.host ? '' : `, ${s(bible.era)}`}. ${[people, s(shot.others)].filter(Boolean).join(', ')}: ${s(shot.doing)}. ${calm(shot.moves) ? calm(shot.moves) + '. ' : ''}` +
@@ -141,7 +170,7 @@ export async function castPortraits(bible, dir, save = () => {}) {
   const made = [];
   const paint = async (c, extra = '') => {
     const p = `3D animated feature film. ${s(bible.era)}, ${s(bible.place)}. Costume portrait of one person: a ${c.age}-year-old ${c.sex}, ${s(c.rank)}, ${s(c.face)}, ${s(c.hair)}, wearing ${s(c.dress)}. ` +
-      `Looking just past the camera, calm, head and chest in frame, plain dark stone wall behind. ${s(extra)}. ${FILM3D}`;
+      `Looking just past the camera, calm, head and chest in frame, plain dark stone wall behind. ${isRoyal(c) ? royal(c) + '. ' : ''}${s(extra)}. ${env.AGNES_API_KEY ? PORTRAIT : FILM3D}`;
     await fluxRaw(p, c.ref, { width: 768, height: 768 });
   };
   for (const c of bible.cast) {

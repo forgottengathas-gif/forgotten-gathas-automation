@@ -327,7 +327,28 @@ export async function fluxImage(prompt, outPath, { width = 1024, height = 576, l
 
 // One picture from exactly this prompt (director.js builds it): FLUX.2 klein 4B (Apache-2.0), up to 3 reference portraits.
 // About 104-110 neurons at any size up to 1344x768 → ~93 pictures on the free 10,000 a day. A full quota throws e.quota.
+// owner 2026-12-28 "get the very best this tool can give": Agnes Image 2.5 Flash paints the start pictures at 2K (2624x1472, free, no daily count seen),
+// refs = portraits sent inside the request. FLUX stays as the second painter.
+export async function agnesImage(prompt, outPath, { ratio = '16:9', size = '2K', refs = [] } = {}) {
+  const image = refs.slice(0, 4).map(f => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'));
+  let last;
+  for (let k = 0; k < 4; k++) {
+    try {
+      const d = await httpJson('https://apihub.agnes-ai.com/v1/images/generations', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${env.AGNES_API_KEY}` },
+        body: JSON.stringify({ model: 'agnes-image-2.5-flash', prompt: k < 2 ? prompt : softPrompt(prompt), size, ratio, ...(image.length ? { image } : {}), extra_body: { response_format: 'url', ...(image.length ? { image } : {}) } }) }, { tries: 1, timeoutMs: 300000 });
+      const o = d.data?.[0]; if (!o?.url && !o?.b64_json) throw new Error('no image');
+      const buf = o.url ? Buffer.from(await (await fetch(o.url, { signal: AbortSignal.timeout(120000) })).arrayBuffer()) : Buffer.from(o.b64_json, 'base64');
+      const raw = outPath + '.raw'; fs.writeFileSync(raw, buf);
+      execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-frames:v', '1', '-q:v', '2', outPath]); fs.rmSync(raw); return;
+    } catch (e) { last = e; await sleep(/HTTP 429/.test(e.message) ? 25000 + 15000 * k : 4000); }
+  }
+  throw last;
+}
 export async function fluxRaw(prompt, outPath, { width = 1344, height = 768, refs = [] } = {}) {
+  if (env.AGNES_API_KEY) {
+    try { await agnesImage(prompt, outPath, { ratio: width === height ? '1:1' : '16:9', refs }); return; }
+    catch (e) { log('agnes picture:', e.message.slice(0, 140), '→ FLUX paints it'); }
+  }
   let last;
   for (let k = 0; k < 3; k++) {
     const fd = new FormData();
