@@ -5,6 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, log } from './lib.js';
 
+// owner 2026-12-28: "whatever goes out from now on is the new style only" → films and Shorts made before the first
+// new-style film (run ids start with their date) are never posted again, not even after the hold has ended
+export const NEW_STYLE_FROM = '2026-12-28-04-46';
+export const newStyle = run => String(run || '') >= NEW_STYLE_FROM;
+
 const file = f => path.join(ROOT, 'state', f);
 export function heldFor() {
   if (!fs.existsSync(file('hold.json'))) return null;

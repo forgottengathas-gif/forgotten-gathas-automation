@@ -3,7 +3,7 @@
 // YouTube Short (description links the full video) → Facebook Reel → Instagram Reel; the day's first Short also goes
 // out as a Facebook + Instagram Story. Every platform is marked in Drive right after it succeeds → never twice.
 // Usage: node scripts/publish_shorts.js
-import './hold.js';   // must stay first: stops everything while a film is awaited
+import { newStyle } from './hold.js';   // must stay first: stops everything while a film is awaited
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, env, log } from './lib.js';
@@ -19,7 +19,7 @@ const pid = await folder(PUBLISHED);
 const files = await list(pid);
 const isShort = f => /^short\d\.mp4$/.test(f.appProperties?.kind || '');
 // newest published long video that still has unposted Shorts
-const runs = [...new Set(files.filter(f => isShort(f) && !f.appProperties?.postedShort).map(f => f.appProperties.run))]
+const runs = [...new Set(files.filter(f => isShort(f) && !f.appProperties?.postedShort).map(f => f.appProperties.run))].filter(newStyle)
   .map(run => ({ run, at: files.find(f => f.appProperties?.run === run)?.appProperties?.publishedAt || '' }))
   .sort((a, b) => b.at.localeCompare(a.at));
 if (!runs.length) { log('no unposted Shorts in Drive'); process.exit(0); }
