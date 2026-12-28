@@ -1,6 +1,6 @@
-// Motion clips (owner 2026-11-15): a few key picture scenes per video become 5 s moving clips with MiniMax H3 Turbo
+// Motion clips (owner 2026-12-28: EVERY shot moves, characters speak their own lines) with MiniMax H3 Turbo
 // (INT8, Wan2GP engine) on the owner's free Kaggle GPU (T4 x2, 30 GPU h/week shared by Beyond Words + Forgotten
-// Gathas). Everything else stays a still picture with camera moves. Never blocks a video: any problem → stills.
+// Gathas). Never blocks a video: a shot without a clip falls back to the depth camera (anim.py).
 // Flow: scene pictures + jobs.json → private Kaggle dataset version → push the headless kernel → poll → download clips.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,8 +12,10 @@ const SLUG = env.MOTION_SLUG || 'bw';                       // bw = Beyond Words
 const DATASET = `${USER}/${SLUG}-motion-jobs`;
 const KERNEL = `${USER}/${SLUG}-motion-clips`;
 const OTHER = (env.MOTION_OTHER_KERNELS || '').split(',').map(s => s.trim()).filter(Boolean);
-const N = Number(env.MOTION_CLIPS ?? 8);                     // clips per video (owner: only some scenes move)
-const WEEK_MIN = Number(env.MOTION_WEEK_MIN ?? 600);         // this project's weekly GPU minutes (2 projects ≤ 20 h of 30)
+const N = Number(env.MOTION_CLIPS ?? 90);                    // most clips one video may ask for
+const CLIP_MIN = 4;                                          // measured GPU minutes per 5 s clip
+const STALE_H = Number(env.MOTION_STALE_H ?? 3);             // another project's kernel queued/running longer than this is stuck, not busy
+const WEEK_MIN = Number(env.MOTION_WEEK_MIN ?? 1080);        // this project's weekly GPU minutes (18 h; Beyond Words has 10 h of the 30)
 const WAIT_MIN = Number(env.MOTION_WAIT_MIN ?? 80);          // how long one pipeline run waits for the kernel
 const USAGE = path.join(ROOT, 'state', 'kaggle_usage.json');
 const NOTEBOOK = path.join(ROOT, 'kaggle', 'motion_kernel.ipynb');
@@ -42,34 +44,37 @@ function addUsage(minutes, run) {
   fs.mkdirSync(path.dirname(USAGE), { recursive: true });
   fs.writeFileSync(USAGE, JSON.stringify(list, null, 1));
 }
-function kernelStatus(ref) {
+export function kernelStatus(ref = KERNEL) {
   // e.g. 'user/slug has status "KernelWorkerStatus.COMPLETE"' → 'complete'
   try { const o = kaggle(['kernels', 'status', ref], 120000); return (o.match(/status "(?:[\w]+\.)?(\w+)"/i)?.[1] || o).toLowerCase(); }
   catch (e) { return /404|not found/i.test(String(e.stderr || e.message)) ? 'none' : 'unknown'; }
 }
 
-// evenly spread over the video: picture scenes that have their own picture (not a reused one)
-export function pickScenes(scenes, src, imgOf) {
-  const ok = scenes.map((x, i) => i).filter(i => scenes[i].visual === 'ink' && src[i] === i && fs.existsSync(imgOf(i)));
-  if (!ok.length || N <= 0) return [];
-  const n = Math.min(N, ok.length), picks = [];
-  for (let k = 0; k < n; k++) picks.push(ok[Math.min(ok.length - 1, Math.round((k + 0.5) * ok.length / n))]);
-  return [...new Set(picks)];
+// 2026-12-16..28 the channel stood still because Beyond Words' kernel hung in the queue: only a FRESH run makes us wait
+function busyOther(ref) {
+  const st = kernelStatus(ref);
+  if (!/running|queued/.test(st)) return null;
+  let hours = 0;
+  try {
+    const row = kaggle(['kernels', 'list', '-m', '--sort-by', 'dateRun', '--page-size', '20', '--csv'], 120000).split('\n').find(l => l.startsWith(ref + ','));
+    const at = row?.match(/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/)?.[0]; if (at) hours = (Date.now() - Date.parse(at.replace(' ', 'T') + 'Z')) / 36e5;
+  } catch {}
+  if (hours > STALE_H) { log(`motion: ${ref} has been ${st} for ${hours.toFixed(0)} h → stuck, not waiting for it`); return null; }
+  return st;
 }
 
-async function push(dir, picks, scenes, imgOf) {
+// jobs: [{name:'m000', image, prompt, sound, dialogue, duration}]
+export async function pushClips(dir, jobs, { aspect = '16:9 Landscape' } = {}) {
   const jd = path.join(dir, 'motion_jobs'), kd = path.join(dir, 'motion_kernel');
   fs.rmSync(jd, { recursive: true, force: true }); fs.mkdirSync(jd, { recursive: true });
   fs.rmSync(kd, { recursive: true, force: true }); fs.mkdirSync(kd, { recursive: true });
-  const clips = picks.map(i => {
-    const name = `m${String(i).padStart(3, '0')}`;
-    fs.copyFileSync(imgOf(i), path.join(jd, `${name}.jpg`));
-    const what = String(scenes[i].prompt || scenes[i].text || '').replace(/\s+/g, ' ').slice(0, 600);
-    return { name, image: `${name}.jpg`, sound: 'soft natural room ambience, no music, no speech',
-      prompt: `${what}. Subtle natural movement of the people (breathing, blinking, small head turns), slow cinematic camera push-in, same faces, clothes and place as the image, no text, no new people.` };
+  const clips = jobs.map(j => {
+    fs.copyFileSync(j.image, path.join(jd, `${j.name}.jpg`));
+    return { name: j.name, image: `${j.name}.jpg`, prompt: j.prompt, dialogue: j.dialogue || '', duration: j.duration || '5 s',
+      sound: `${j.sound || 'soft natural ambience'}${j.dialogue ? '' : ', no speech'}, no music` };
   });
-  fs.writeFileSync(path.join(jd, 'jobs.json'), JSON.stringify({ clips, max_minutes: Math.max(20, WAIT_MIN - 20),
-    resolution: '480p (recommended)', aspect: '16:9 Landscape', duration: '5 s' }, null, 1));
+  fs.writeFileSync(path.join(jd, 'jobs.json'), JSON.stringify({ clips, max_minutes: Math.min(540, clips.length * 8 + 30),
+    resolution: '480p (recommended)', aspect, duration: '5 s' }, null, 1));
   fs.writeFileSync(path.join(jd, 'dataset-metadata.json'), JSON.stringify({ title: `${SLUG}-motion-jobs`, id: DATASET,
     licenses: [{ name: 'CC0-1.0' }] }));
   // private dataset: first time create, then a new version each video
@@ -91,7 +96,7 @@ async function push(dir, picks, scenes, imgOf) {
   log(`motion: ${clips.length} clips sent to Kaggle (${KERNEL})`);
 }
 
-function fetchClips(dir) {
+export function fetchClips(dir) {
   const od = path.join(dir, 'motion_out');
   fs.rmSync(od, { recursive: true, force: true }); fs.mkdirSync(od, { recursive: true });
   kaggle(['kernels', 'output', KERNEL, '-p', od, '-o', '-q'], 1800000);
@@ -103,7 +108,7 @@ function fetchClips(dir) {
 }
 
 // returns 'next' (go on to the thumbnail/render, with or without clips) or 'waiting' (kernel still running)
-export async function motionStage(s, dir, scenes, src, imgOf, save) {
+export async function motionStage(s, dir, jobs, save) {
   const m = s.motion || (s.motion = {});
   if (m.done) return 'next';
   const skip = why => { m.done = true; m.skipped = why; log('motion skipped:', why); save(); return 'next'; };
@@ -112,23 +117,27 @@ export async function motionStage(s, dir, scenes, src, imgOf, save) {
   if (!fs.existsSync(NOTEBOOK)) return skip('kernel notebook missing');
   try {
     if (!m.pushedAt) {
-      const used = weekMinutes();
-      if (used + 60 > WEEK_MIN) return skip(`weekly Kaggle budget used (${used}/${WEEK_MIN} min)`);
-      for (const o of OTHER) {                          // the other project's clips are rendering → try next run
-        const st = kernelStatus(o);
-        if (/running|queued/.test(st)) { log(`motion: ${o} is ${st} → wait for the next run`); return 'waiting'; }
-      }
-      const picks = pickScenes(scenes, src, imgOf);
-      if (!picks.length) return skip('no picture scenes');
-      await push(dir, picks, scenes, imgOf);
-      Object.assign(m, { pushedAt: new Date().toISOString(), picks }); save();
+      const left = WEEK_MIN - weekMinutes(), n = Math.min(N, jobs.length, Math.floor((left - 15) / CLIP_MIN));
+      if (n < 5) return skip(`weekly Kaggle budget used (${weekMinutes()}/${WEEK_MIN} min)`);
+      // 2026-12-28: six runs sent on top of a hung one blocked the whole Kaggle account. Never pile a new run on our own waiting one
+      // (Kaggle's API gives no run id, so a hung run can only be cancelled by hand: Version history → … → Cancel)
+      const own = kernelStatus(KERNEL);
+      if (/running|queued/.test(own)) { m.blocked ||= new Date().toISOString(); save();
+        if (Date.now() - Date.parse(m.blocked) > STALE_H * 36e5) return skip(`our earlier Kaggle run hangs (${own}): cancel it by hand in Version history`);
+        log(`motion: our earlier run is still ${own} → no second run on top, waiting`); return 'waiting'; }
+      for (const o of OTHER) { const st = busyOther(o); if (st) { log(`motion: ${o} is ${st} → wait for the next run`); return 'waiting'; } }
+      // too little time for all: speaking shots and the opening first, the rest spread over the video
+      const must = jobs.filter((j, i) => j.dialogue || i < 14), rest = jobs.filter(j => !must.includes(j)), room = Math.max(0, n - must.length);
+      const send = [...must, ...rest.filter((_, i) => Math.floor(i * room / rest.length) !== Math.floor((i - 1) * room / rest.length))].slice(0, n);
+      await pushClips(dir, send);
+      Object.assign(m, { pushedAt: new Date().toISOString(), sent: send.map(j => j.name) }); save();
     }
     const until = Date.now() + WAIT_MIN * 60e3;
     for (;;) {
       const st = kernelStatus(KERNEL);
       if (st === 'complete') break;
       if (/error|cancel/.test(st)) { addUsage((Date.now() - Date.parse(m.pushedAt)) / 60e3, s.id); return skip(`kernel ${st}`); }
-      if (Date.now() - Date.parse(m.pushedAt) > 6 * 3600e3) return skip('kernel took over 6 h');
+      if (Date.now() - Date.parse(m.pushedAt) > 14 * 3600e3) return skip('kernel took over 14 h');
       if (Date.now() > until) { log(`motion: Kaggle still ${st} → continues next run`); return 'waiting'; }
       await sleep(60000);
     }
@@ -139,7 +148,7 @@ export async function motionStage(s, dir, scenes, src, imgOf, save) {
     m.clips = {};
     for (const [i, p] of Object.entries(files)) { const to = path.join(dir, `mot${String(i).padStart(3, '0')}.mp4`); fs.copyFileSync(p, to); m.clips[i] = to; }
     m.done = true; save();
-    log(`motion: ${Object.keys(m.clips).length}/${m.picks.length} clips back | this week ${weekMinutes()}/${WEEK_MIN} GPU min`);
+    log(`motion: ${Object.keys(m.clips).length}/${m.sent.length} clips back | this week ${weekMinutes()}/${WEEK_MIN} GPU min`);
     return 'next';
   } catch (e) {
     return skip('error: ' + String(e.stderr || e.message).trim().slice(-300));

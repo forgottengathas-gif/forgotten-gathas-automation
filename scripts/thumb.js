@@ -1,7 +1,7 @@
-// YouTube thumbnail 1280x720: bright AI scene + big bold Hindi hook text, rendered by headless Chrome
-// (PIL/FFmpeg can't shape Devanagari). Thumbnail rules: heavy bold text (Noto Sans Devanagari 900, white with
-// shadow + one accent line in yellow on a dark brush box), always inside the frame, layout varied per video.
-// Usage: node scripts/thumb.js <bg.jpg> <out.jpg> "<text>" [left|right]
+// YouTube thumbnail 1280x720 (owner 2026-12-28: top level like "लाल किला कैसे बना?" with 22 lakh views):
+// one huge line across the whole width on top, two colours, a big bright face below it and the subject beside it.
+// No dark shade, no frame, no small text. Drawn by headless Chrome (PIL/FFmpeg can't shape Devanagari).
+// Usage: node scripts/thumb.js <bg.jpg> <out.jpg> "<first part | second part>" [A|B]   A = clean sky text, B = red brush
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -12,42 +12,46 @@ const chrome = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Applica
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium-browser']
   .find(p => p && fs.existsSync(p));
 
-export function makeThumb(bg, out, text, side = 'right', opts = {}) {
-  const words = String(text).replace(/\s+/g, ' ').trim();
-  // split into a white line + an accent line (the last 1-2 words, or what follows "…")
-  let [l1, l2] = words.includes('…') ? words.split('…').map((x, i) => i ? x : x + '…') : [null, null];
-  if (!l2) { const w = words.split(' '); const k = Math.max(1, w.length - (w.length > 3 ? 2 : 1)); l1 = w.slice(0, k).join(' '); l2 = w.slice(k).join(' '); }
-  const font = pathToFileURL(path.join(ROOT, 'fonts', 'NotoSansDevanagari-Variable.ttf')).href;
-  const logo = pathToFileURL(path.join(ROOT, 'brand', 'logo_A.png')).href;
-  const tag = String(opts.tag || '').trim();               // small red label on top (category / episode)
-  const L = side === 'left';
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-@font-face{font-family:N;src:url(${font});font-weight:100 900}
-*{margin:0;box-sizing:border-box}html,body{width:1280px;height:720px;overflow:hidden;background:#000}
-.bg{position:absolute;inset:0;background:url(${pathToFileURL(bg).href}) center/cover;filter:saturate(1.4) contrast(1.15) brightness(1.06)}
-.shade{position:absolute;inset:0;background:linear-gradient(${L ? '90deg' : '270deg'},rgba(0,0,0,.82) 0%,rgba(0,0,0,.55) 38%,rgba(0,0,0,0) 62%)}
-.vig{position:absolute;inset:0;box-shadow:inset 0 0 160px 40px rgba(0,0,0,.75)}
-.frame{position:absolute;inset:10px;border:6px solid #f2c14e;border-radius:18px}
-.logo{position:absolute;top:26px;${L ? 'right' : 'left'}:26px;width:104px;height:104px;border-radius:50%;
-  background:url(${logo}) center/cover;box-shadow:0 0 0 4px #f2c14e,0 6px 18px rgba(0,0,0,.7)}
-.box{position:absolute;${L ? 'left' : 'right'}:46px;top:0;bottom:0;width:640px;display:flex;flex-direction:column;
-  justify-content:center;align-items:${L ? 'flex-start' : 'flex-end'};text-align:${L ? 'left' : 'right'};font-family:N;font-weight:900}
-.tag{background:#e3262e;color:#fff;font-size:34px;font-weight:800;padding:4px 22px 10px;border-radius:10px;margin-bottom:18px;
-  box-shadow:0 6px 16px rgba(0,0,0,.6)}
-.l1{color:#fff;font-size:100px;line-height:1.1;-webkit-text-stroke:12px #000;paint-order:stroke fill;
-  text-shadow:0 8px 18px rgba(0,0,0,.9)}
-.l2{margin-top:12px;color:#ffd21f;font-size:124px;line-height:1.05;-webkit-text-stroke:14px #000;paint-order:stroke fill;
-  text-shadow:0 0 30px rgba(255,190,0,.45),0 10px 20px rgba(0,0,0,.95);transform:rotate(-2deg)}
-.bar{margin-top:14px;width:260px;height:12px;border-radius:6px;background:#e3262e}
-</style></head><body><div class="bg"></div><div class="shade"></div><div class="vig"></div>
-<div class="box" id="b">${tag ? `<div class="tag">${tag}</div>` : ''}<div class="l1">${l1}</div><div class="l2">${l2}</div><div class="bar"></div></div>
-<div class="frame"></div><div class="logo"></div>
-<script>
-// shrink until every line fits inside the frame with margins
-const b=document.getElementById('b'),a=b.querySelector('.l1'),c=b.querySelector('.l2');let s=1;
-const over=()=>a.scrollWidth>640||c.scrollWidth>640||b.scrollHeight>620;
-while(over()&&s>0.4){s-=0.04;a.style.fontSize=100*s+'px';c.style.fontSize=124*s+'px';}
-</script></body></html>`;
+const SETS = [['#fffaf0', '#ffc400'], ['#ffd21f', '#ffffff'], ['#ffffff', '#ff5a36'], ['#fff3d6', '#ffa31a']];   // rotate: never the same twice in a row
+export function thumbParts(text) {
+  const t = String(text).replace(/\s+/g, ' ').trim();
+  if (t.includes('|')) return t.split('|').map(x => x.trim()).slice(0, 2);
+  const w = t.split(' '), k = Math.max(1, w.length - (w.length > 3 ? 2 : 1));
+  return [w.slice(0, k).join(' '), w.slice(k).join(' ')];
+}
+export function makeThumb(bg, out, text, style = 'A', opts = {}) {
+  bg = path.resolve(bg); out = path.resolve(out);
+  const [l1, l2] = thumbParts(text), [c1, c2] = SETS[(opts.n || 0) % SETS.length];
+  const url = f => pathToFileURL(f).href, B = style === 'B';
+  const html = `<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:K;src:url(${url(path.join(ROOT, 'fonts', 'Khand-Bold.ttf'))})}
+@font-face{font-family:P;src:url(${url(path.join(ROOT, 'fonts', 'Poppins-Black.ttf'))});unicode-range:U+0000-024F}
+*{margin:0}html,body{width:1280px;height:720px;overflow:hidden;background:#000}svg{position:absolute;left:0;top:0}text{font-family:P,K;font-weight:700}
+.bg{position:absolute;inset:0;background:url(${url(bg)}) center/cover;filter:saturate(1.22) contrast(1.1) brightness(1.06)}
+.sky{position:absolute;left:0;right:0;top:0;height:300px;background:linear-gradient(rgba(12,8,4,.72),rgba(12,8,4,.42) 60%,rgba(12,8,4,0))}</style>
+<div class="bg"></div><div class="sky"></div>
+<svg width="1280" height="720" xmlns="http://www.w3.org/2000/svg"><defs>
+<filter id="sh" x="-5%" y="-20%" width="110%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#000" flood-opacity=".9"/></filter>
+<filter id="br" x="-15%" y="-30%" width="130%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".006 .11" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter>
+<linearGradient id="rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3281d"/><stop offset="1" stop-color="#a80010"/></linearGradient></defs>
+<g id="g"></g></svg><script>
+const T=${JSON.stringify([l1, l2])},C=${JSON.stringify(B ? ['#ffffff', '#ffe11a'] : [c1, c2])},B=${B},g=document.getElementById('g');
+const mk=(n,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in a)e.setAttribute(k,a[k]);g.append(e);return e};
+const ctx=document.createElement('canvas').getContext('2d');ctx.font='700 200px P,K';
+const M=t=>{const q=ctx.measureText(t);return{w:q.width,a:q.actualBoundingBoxAscent,d:q.actualBoundingBoxDescent}};
+const word=(t,x,base,fs,fill)=>{for(let i=9;i>0;i--)mk('text',{x,y:base+i,'font-size':fs,fill:'#0a0603',stroke:'#0a0603','stroke-width':fs*.075,'stroke-linejoin':'round'}).textContent=t;
+ mk('text',{x,y:base,'font-size':fs,fill,stroke:'#0a0603','stroke-width':fs*.075,'stroke-linejoin':'round','paint-order':'stroke',filter:'url(#sh)'}).textContent=t};
+(async()=>{await document.fonts.load('200px K','स');await document.fonts.load('200px P','2');ctx.font='700 200px P,K';
+ const all=M(T.join(' ')),W=1220;let k=Math.min(W/all.w,190/(all.a+all.d));
+ const one=k*200>=150;                                   // fits big in one line, else two lines
+ if(one){const x=(1280-all.w*k)/2,base=26+all.a*k,a=M(T[0]+' ');
+  if(B){const q=M(T[1]);const r=mk('path',{d:'M'+(x+a.w*k-24)+' '+(base-q.a*k-6)+' h'+(q.w*k+44)+' v'+((q.a+q.d)*k+22)+' h'+(-(q.w*k+44))+'Z',fill:'url(#rd)',filter:'url(#br)'})}
+  word(T[0],x,base,200*k,C[0]);word(T[1],x+a.w*k,base,200*k,C[1])}
+ else{let y=20;T.forEach((t,i)=>{const m=M(t),f=Math.min(W/m.w,(i?150:128)/(m.a+m.d)),x=(1280-m.w*f)/2,base=y+m.a*f;
+  if(B&&i)mk('path',{d:'M'+(x-30)+' '+(y-6)+' h'+(m.w*f+60)+' v'+((m.a+m.d)*f+18)+' h'+(-(m.w*f+60))+'Z',fill:'url(#rd)',filter:'url(#br)'});
+  word(t,x,base,200*f,C[i]);y=base+m.d*f+16})}
+ document.title='ok'})();
+</script>`;
   const f = out + '.html';
   fs.writeFileSync(f, html);
   const png = out.replace(/\.\w+$/, '') + '_raw.png';
@@ -60,7 +64,7 @@ while(over()&&s>0.4){s-=0.04;a.style.fontSize=100*s+'px';c.style.fontSize=124*s+
 }
 
 if (process.argv[1]?.endsWith('thumb.js')) {
-  const [bg, out, text, side, tag] = process.argv.slice(2);
-  makeThumb(bg, out, text, side, { tag });
+  const [bg, out, text, style, n] = process.argv.slice(2);
+  makeThumb(bg, out, text, style, { n: Number(n || 0) });
   console.log('thumb', out);
 }

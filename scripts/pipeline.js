@@ -5,24 +5,29 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ROOT, env, log, tts, TTS_MODELS, fluxImage, httpJson } from './lib.js';
+import { ROOT, env, log, tts, TTS_MODELS, fluxRaw } from './lib.js';
 import { makeThumb } from './thumb.js';
+import { makeBible, makeShots, castPortraits, paintShot, promptOf, motionOf, thumbPrompt, castByName } from './director.js';
+import { checkThumb, note } from './eye.js';
+import { sayLine, talkClips } from './talk.js';
+import { renderFilm, dur } from './film.js';
+import { musicBed } from './music.js';
+import { searchedFor } from './viral.js';
 import { motionStage } from './motion.js';
 import { researchTrends, pickTopic, nextFormat } from './trends.js';
 
 // Charon ≈180 Hindi words/min → 3,000 words ≈ 17 min (owner: 15-20 min)
-const WORDS = Number(env.TARGET_WORDS || 3000);
+const WORDS = Number(env.FILM_WORDS || 1700);
 import { competitorDemand } from './competitors.js';
 import { makeShorts } from './shorts.js';
 import { writeLongScript } from './long_script.js';
-import { renderVideo, preflight, dur } from './render.js';
+import { preflight } from './render.js';
 import { folder, list, uploadFile, QUEUE } from './drive.js';
-import { renderUi, dataUrl } from './ui.js';
 import { makeKit, readyState } from './kit.js';
 import { spokenHindi } from './hindi_numbers.js';
 
 const args = process.argv.slice(2);
-const DRY = args.includes('--dry');
+const DRY = args.includes('--dry'), T0 = Date.now();
 const forcedTopic = args.includes('--topic') ? args[args.indexOf('--topic') + 1] : null;
 const STATE = path.join(ROOT, 'state');
 const RUNS = path.join(ROOT, 'runs');
@@ -42,24 +47,40 @@ const save = r => wj(path.join(r.dir, 'state.json'), r.s);
 
 const BUFFER = Number(env.BUFFER_TARGET || 4);   // ready videos to keep waiting in Drive
 
-// OpenStreetMap Nominatim (max 1 request/second, generic client name)
-async function geocode(place) {
-  try {
-    const r = await httpJson(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(place)}`,
-      { headers: { 'user-agent': 'ForgottenGathasBot/1.0' } }, { tries: 2 });
-    if (r[0]) return [Number(r[0].lon), Number(r[0].lat)];
-  } catch { /* fall through */ }
-  return null;
+// the writer's coordinates are only believed when the map (OpenStreetMap search) finds the same place there
+async function geoCheck(g) {
+  const d = await (await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q: g.name, format: 'json', limit: '1' }), { headers: { 'user-agent': 'history-video-bot/1.0' }, signal: AbortSignal.timeout(20000) })).json();
+  if (!d[0]) { log('place not found on the map:', g.name); return null; }
+  const lat = Number(d[0].lat), lon = Number(d[0].lon); if (Math.hypot(lat - g.lat, lon - g.lon) > 0.6) log('writer had other coordinates for', g.name, g.lat, g.lon, '→ map:', lat, lon);
+  return { lat, lon };
 }
 
 async function step(r) {
   const { dir, s } = r;
   const scenes = () => s.script.chapters.flatMap((c, ci) => c.scenes.map((sc, si) => ({ ...sc, ci, si, chapterTitle: si === 0 && ci > 0 ? c.name : null })));
+  const n3 = i => String(i).padStart(3, '0');
+  // every shot of the film in order, with its files
+  const shots = () => { let k = 0; return scenes().flatMap((x, i) => (x.shots || []).map((h, j) => ({ h, i, j, x, n: k, img: path.join(dir, `img${n3(k)}.jpg`), mot: path.join(dir, `mot${n3(k++)}.mp4`) }))); };
 
   if (s.stage === 'script') {
     log('writing script:', s.topic.topic);
-    s.script = await writeLongScript(s.topic, path.join(dir, 'script_parts.json'), { words: WORDS });
+    try { s.script = await writeLongScript(s.topic, path.join(dir, 'script_parts.json'), { words: WORDS }); }
+    catch (e) { if (e.wait) { log('the good writers are busy or used up → script continues next run'); return 'waiting'; } throw e; }
     wj(path.join(dir, 'script.json'), s.script);
+    s.stage = 'direct'; save(r);
+  }
+  // director: one bible (era, dress of every rank, cast, places) for the whole film, then the shots of every scene
+  // a run started before the rebuild (2026-12-28) has no director data: the old look must not go out any more
+  if (!['script', 'direct', 'done'].includes(s.stage) && !s.bible) { log('old-style run dropped:', s.id); s.stage = 'done'; s.dropped = 'old look, rebuild 2026-12-28'; save(r); return 'dropped'; }
+  if (s.stage === 'direct') {
+    if (!s.bible) { s.bible = await makeBible(s.topic, s.script); save(r); }
+    let prev = '';
+    for (const [ci, c] of s.script.chapters.entries()) {
+      for (const x of c.scenes) if (x.speaker && !castByName(s.bible, x.speaker)) { log('speaker not in the cast → narrator:', x.speaker); x.speaker = null; }
+      if (!c.directed) { const list = await makeShots(s.bible, c, ci, prev); c.scenes.forEach((x, i) => { x.shots = list[i]; }); c.directed = true; save(r); }
+      prev = c.scenes.at(-1).shots.at(-1).doing || '';
+    }
+    log('director:', shots().length, 'shots,', scenes().filter(x => x.speaker).length, 'spoken lines');
     s.stage = 'voice'; save(r);
   }
   if (s.stage === 'voice') {
@@ -69,6 +90,7 @@ async function step(r) {
       s.chunks = [];
       let cur = null;
       sc.forEach((x, i) => {
+        if (x.speaker) return;                       // spoken by the person himself in his clip
         const w = x.text.split(/\s+/).length;
         if (!cur || cur.words + w > 600) { cur = { ci: x.ci, scenes: [], words: 0 }; s.chunks.push(cur); }
         cur.scenes.push(i); cur.words += w;
@@ -104,189 +126,125 @@ async function step(r) {
       log(`aligned chunk ${k + 1}: ${out.trim().slice(0, 120)}`);
       ch.scenes.forEach((i, j) => fs.renameSync(`${tmpPrefix}${String(j).padStart(3, '0')}.wav`, path.join(dir, `vo${String(i).padStart(3, '0')}.wav`)));
     }
-    s.voiceSeconds = sc.reduce((a, _, i) => a + dur(path.join(dir, `vo${String(i).padStart(3, '0')}.wav`)), 0);
+    // the people of the story say their lines in their own voices
+    try { for (const [i, x] of sc.entries()) if (x.speaker) await sayLine(s.bible, x.speaker, spokenHindi(x.text), path.join(dir, `say${n3(i)}.wav`)); }
+    catch (e) { if (e.quota) { log('TTS free quota used → spoken lines continue next run'); save(r); return 'waiting'; } throw e; }
+    s.voiceSeconds = sc.reduce((a, x, i) => a + (x.speaker ? dur(path.join(dir, `say${n3(i)}.wav`)) + 0.3 : dur(path.join(dir, `vo${n3(i)}.wav`))), 0);
     log('voice', (s.voiceSeconds / 60).toFixed(1), 'min');
     s.stage = 'images'; save(r);
   }
+  // pictures: cast portraits → every shot, each one looked at by the costume/face/era agent and made again when wrong
   if (s.stage === 'images') {
-    const sc = scenes();
-    let made = 0, quotaHit = false;
-    const looks = s.script.plan?.characters || [];
-    // one portrait per historical figure first; every picture naming them gets it as a reference image
-    const refOf = c => path.join(dir, `ref_${looks.indexOf(c)}.jpg`);
-    for (const c of looks.slice(0, 6)) {
-      if (fs.existsSync(refOf(c)) || quotaHit) continue;
-      try { await fluxImage(`portrait of ${c.name}, ${c.role}: ${c.look}, upper body, face clearly visible, neutral background`, refOf(c), { width: 768, height: 768 }); made++; }
-      catch (e) { if (/4006|daily|allocation|quota|429/i.test(e.message)) quotaHit = true; log('portrait', c.name, 'failed:', e.message.slice(0, 120)); }
-    }
-    const refsFor = p => looks.filter(c => c.name && String(p).includes(c.name)).map(refOf);
-    const todo = sc.map((x, i) => [x, i]).filter(([x, i]) => x.visual === 'ink' && !fs.existsSync(path.join(dir, `img${String(i).padStart(3, '0')}.jpg`)));
-    const thumbBg = path.join(dir, 'thumb_bg.jpg');
-    if (!fs.existsSync(thumbBg)) todo.unshift([{ prompt: s.script.pack.thumb_prompt }, 'thumb']);
-    for (let k = 0; k < todo.length && made < IMAGES_PER_RUN && !quotaHit; k += 3) {
-      await Promise.all(todo.slice(k, k + 3).map(async ([x, i]) => {
-        const f = i === 'thumb' ? thumbBg : path.join(dir, `img${String(i).padStart(3, '0')}.jpg`);
-        try { await fluxImage(x.prompt, f, { looks, refs: refsFor(x.prompt) }); made++; } catch (e) {
-          if (/4006|daily|allocation|quota|429/i.test(e.message)) quotaHit = true;
-          log('image', i, 'failed:', e.message.slice(0, 140));
+    const quota = e => e.quota || /4006|daily free|allocation/i.test(e.message);
+    try { await castPortraits(s.bible, dir, () => save(r)); } catch (e) { save(r); if (quota(e)) { log('picture quota used up → continues next run'); return 'waiting'; } throw e; }
+    s.bible.hostRef = path.join(ROOT, 'assets', 'host.jpg'); s.eye ||= {}; save(r);
+    const todo = shots().filter(x => !fs.existsSync(x.img)); let made = 0, stop = false, bad = 0;
+    // the opening first: it decides whether people stay
+    await Promise.all([0, 1, 2].map(async () => { for (;;) {
+      const x = todo[0]; if (!x || stop || made >= IMAGES_PER_RUN) return; todo.shift();
+      try { s.eye[x.n] = await paintShot(s.bible, x.h, x.img); made++; save(r); }
+      catch (e) { if (quota(e)) stop = true; else if (++bad > 25) throw e; log('picture', x.n, 'failed:', e.message.slice(0, 140)); }
+    } }));
+    const left = shots().filter(x => !fs.existsSync(x.img)).length;
+    log(`pictures made ${made}, left ${left}${stop ? ' (free quota used up, continues next run)' : ''} | clean: ${Object.values(s.eye).filter(e => !e.score).length}/${Object.keys(s.eye).length}`);
+    if (left) return 'waiting';
+    // thumbnail picture: hero's big face + the subject, checked for writing in the picture
+    const bg = path.join(dir, 'thumb_bg.jpg');
+    if (!fs.existsSync(bg)) {
+      const hero = castByName(s.bible, s.script.pack.thumb_hero) || s.bible.cast[0];
+      try {
+        let best = null;
+        for (let t = 0; t < 5 && !(best?.score === 0); t++) {     // the thumbnail decides the click: up to 5 tries, the best one stays
+          const f = path.join(dir, `thumb_try${t}.jpg`);
+          await fluxRaw(thumbPrompt(s.bible, hero, s.script.pack.thumb_subject || s.bible.places[0].look), f, { width: 1344, height: 768, refs: [hero.ref] });
+          const v = await checkThumb(f, hero, s.bible); note(`thumbnail try ${t + 1}`, v);
+          if (!best || v.score < best.score) best = { ...v, f };
         }
-      }));
-    }
-    const left = sc.filter((x, i) => x.visual === 'ink' && !fs.existsSync(path.join(dir, `img${String(i).padStart(3, '0')}.jpg`))).length;
-    log(`images made ${made}, left ${left}${quotaHit ? ' (free quota used up, continues next run)' : ''}`);
-    if (left || !fs.existsSync(thumbBg)) { save(r); return 'waiting'; }
-    s.stage = 'maps'; save(r);
-  }
-  // animated maps (Natural Earth, India's official boundary view) for scenes where the place matters
-  if (s.stage === 'maps') {
-    const all = scenes();
-    for (const [x, i] of all.map((x, i) => [x, i]).filter(([x]) => x.visual === 'map')) {
-      const out = path.join(dir, `map${String(i).padStart(3, '0')}`);
-      if (fs.existsSync(path.join(out, 'f0149.png'))) continue;
-      const place = x.place || s.topic.map_place;
-      const ll = await geocode(place) || (s.topic.map_place && await geocode(s.topic.map_place));
-      if (!ll) { log('no coordinates for', place, '→ map scene uses the nearest picture'); continue; }
-      const label = String(place).split(',')[0].toUpperCase();
-      const year = (String(x.text + ' ' + s.topic.topic).match(/\b(1\d{3}|[2-9]\d{2})\b/) || [])[1] || '';
-      execFileSync('python', ['-I', path.join(ROOT, 'scripts', 'map_scene.py'), out, String(ll[0]), String(ll[1]), label, year, '5', '1920', '1080'], { stdio: 'inherit' });
-      await new Promise(res => setTimeout(res, 1100));
+        fs.copyFileSync(best.f, bg);
+      }
+      catch (e) { if (quota(e)) { save(r); return 'waiting'; } throw e; }
     }
     s.stage = 'motion'; save(r);
   }
+  // every shot becomes a moving clip on the free Kaggle GPU; long shots get a longer clip
   if (s.stage === 'motion') {
-    // owner 2026-11-15: a few key scenes become moving clips on the free Kaggle GPU (MiniMax H3); the rest stay stills
-    const sc = scenes(), src = sc.map((_, i) => i);
-    const res = await motionStage(s, dir, sc, src, k => path.join(dir, `img${String(k).padStart(3, '0')}.jpg`), () => save(r));
+    const sc = scenes(), secs = x => x.x.speaker ? dur(path.join(dir, `say${n3(x.i)}.wav`)) : dur(path.join(dir, `vo${n3(x.i)}.wav`)) / x.x.shots.length;
+    const jobs = shots().map(x => ({ name: `m${n3(x.n)}`, image: x.img, prompt: motionOf(s.bible, x.h), sound: x.h.sound, dialogue: x.h.line ? x.x.text : '', duration: secs(x) > 6.2 ? '6.5 s' : '5 s' }));
+    // 1. free shared cards (Hugging Face, own account): the opening and the spoken lines first; 2. Kaggle; 3. the depth camera
+    const HF_DAYS = Number(env.HF_DAYS || 2), list = shots().filter(x => !x.h.graphic);
+    const clipOf = x => x.x.speaker ? x.mot.replace(/\.mp4$/, '_base.mp4') : x.mot, job = x => ({ image: x.img, prompt: motionOf(s.bible, x.h), seconds: secs(x), out: clipOf(x) });
+    if (env.HF_TOKEN && !s.hfDone) {
+      const T = path.join(ROOT, 'state', 'hf_day.json'), today = new Date().toISOString().slice(0, 10);
+      const order = [...list.filter(x => x.x.speaker), ...list.filter(x => !x.x.speaker && x.n < 14), ...list.filter(x => !x.x.speaker && x.n >= 14 && x.h.size !== 'very wide')];
+      if (rj(T, {}).day !== today) {
+        const jf = path.join(dir, 'hf.json'); fs.writeFileSync(jf, JSON.stringify(order.map(job)));
+        try { execFileSync('python', [path.join(ROOT, 'scripts', 'hf_clips.py'), jf], { stdio: 'inherit', timeout: 5400000, env: { ...process.env, HF_TOKEN: env.HF_TOKEN } }); } catch (e) { log('hf clips:', String(e.message).slice(0, 140)); }
+        fs.writeFileSync(T, JSON.stringify({ day: today })); s.hfRuns = (s.hfRuns || 0) + 1; save(r);
+      }
+      const have = order.filter(x => fs.existsSync(clipOf(x))).length; log(`hugging face: ${have}/${order.length} clips, day ${s.hfRuns || 0} of ${HF_DAYS}`);
+      if (have < order.length && (s.hfRuns || 0) < HF_DAYS) return 'waiting';
+      s.hfDone = true; save(r);
+    }
+    // people at work in the opening and one strong action shot per chapter, on the plain cloud machine (about 10 a film)
+    const CPU = Number(env.CPU_CLIPS ?? 10);
+    if (CPU > 0 && (s.cpuRuns || 0) < 2 && !s.cpuDone) {
+      s.cpuPick ||= (() => { const act = list.filter(x => !x.x.speaker && !x.h.host && (x.h.who?.length || x.h.others) && x.h.size !== 'very wide' && secs(x) <= 4.6 && !fs.existsSync(clipOf(x)));
+        const open = act.filter(x => x.x.ci === 0).slice(0, 4), rest = act.filter(x => !open.includes(x)), room = Math.max(0, CPU - open.length);
+        return [...open, ...rest.filter((_, i) => Math.floor(i * room / rest.length) !== Math.floor((i - 1) * room / rest.length))].slice(0, CPU).map(x => x.n); })();
+      const pick = list.filter(x => s.cpuPick.includes(x.n)), jf = path.join(dir, 'cpu.json'); fs.writeFileSync(jf, JSON.stringify(pick.map(job))); s.cpuRuns = (s.cpuRuns || 0) + 1; save(r);
+      try { execFileSync('python', [path.join(ROOT, 'scripts', 'cpu_clips.py'), jf, String(env.CPU_MIN || 150), String(CPU)], { stdio: 'inherit', timeout: 200 * 60e3 }); } catch (e) { log('cpu clips:', String(e.message).slice(0, 140)); }
+      const have = pick.filter(x => fs.existsSync(clipOf(x))).length; log(`plain machine: ${have}/${pick.length} action clips`);
+      if (have < pick.length && s.cpuRuns < 2) return 'waiting';
+      s.cpuDone = true; save(r); if (Date.now() - T0 > 100 * 60e3) return 'waiting';       // the render gets a fresh run of its own
+    }
+    const res = env.MOTION_KAGGLE !== 'true' ? 'next' : await motionStage(s, dir, jobs, () => save(r));
     if (res === 'waiting') { save(r); return 'waiting'; }
+    talkClips(shots().filter(x => x.x.speaker).map(x => ({ img: x.img, wav: path.join(dir, `say${n3(x.i)}.wav`), out: x.mot, base: x.mot.replace(/\.mp4$/, '_base.mp4') })), dir);
     s.stage = 'thumb'; save(r);
   }
   if (s.stage === 'thumb') {
-    const tag = ({ warrior: 'महान योद्धा', battle: 'ऐतिहासिक युद्ध', empire: 'साम्राज्य की गाथा', forgotten: 'भूली गाथा',
-      mystery: 'इतिहास का रहस्य', freedom: 'आज़ादी की गाथा', ancient: 'प्राचीन भारत' })[s.topic.format] || 'इतिहास';
-    makeThumb(path.join(dir, 'thumb_bg.jpg'), path.join(dir, 'thumb.jpg'), s.script.pack.thumb_text, Math.random() < 0.5 ? 'left' : 'right', { tag });
+    const n = rj(path.join(STATE, 'topics.json'), []).length;   // colours and style rotate: never twice the same
+    makeThumb(path.join(dir, 'thumb_bg.jpg'), path.join(dir, 'thumb.jpg'), s.script.pack.thumb_text, n % 3 === 2 ? 'B' : 'A', { n });
     s.stage = 'render'; save(r);
   }
   if (s.stage === 'render') {
-    // UI scenes sit on a blurred copy of the nearest story picture (previous one, else the next, else the thumbnail bg)
-    const all = scenes();
-    const imgOf = k => path.join(dir, `img${String(k).padStart(3, '0')}.jpg`);
-    const pic = i => {
-      for (let k = i; k >= 0; k--) if (all[k].visual === 'ink' && fs.existsSync(imgOf(k))) return imgOf(k);
-      for (let k = i; k < all.length; k++) if (all[k].visual === 'ink' && fs.existsSync(imgOf(k))) return imgOf(k);
-      return path.join(dir, 'thumb_bg.jpg');
-    };
-    // documentary kit (owner 2026-12-12): portraits/face-offs use the character reference portraits, prints use the
-    // last pictures already shown; anything missing falls back to a big text card, never a broken graphic
-    const looks = s.script.plan?.characters || [];
-    const refFor = nm => { const k = looks.findIndex(c => c.name && nm && (String(nm).includes(c.name) || c.name.includes(String(nm))));
-      const f = path.join(dir, `ref_${k}.jpg`); return k >= 0 && fs.existsSync(f) ? f : null; };
-    const prevPics = i => { const out = []; for (let k = i - 1; k >= 0 && out.length < 3; k--) if (all[k].visual === 'ink' && fs.existsSync(imgOf(k))) out.unshift(imgOf(k)); return out; };
-    const nameOf = v => typeof v === 'object' ? v?.name : v;
-    const kitUi = (u, i) => {
-      if (u.type === 'portrait') { const f = refFor(u.name); return f ? { ...u, img: dataUrl(f) } : { type: 'text', lines: [u.name, u.role].filter(Boolean) }; }
-      if (u.type === 'faceoff') {
-        const [a, b] = [nameOf(u.left), nameOf(u.right)];
-        const fa = refFor(a) || pic(i), fb = refFor(b) || pic(i);
-        return { ...u, left: { name: a, img: dataUrl(fa) }, right: { name: b, img: dataUrl(fb) } };
+    const all = scenes(), list = shots(), title = s.script.pack.thumb_text;
+    const lastOfOpen = all.filter(x => x.ci === 0 && !x.speaker).length ? all.findLastIndex(x => x.ci === 0 && !x.speaker) : -1;
+    const film = all.map((x, i) => ({ text: x.text, speaker: x.speaker, wav: x.speaker ? null : path.join(dir, `vo${n3(i)}.wav`),
+      shots: list.filter(y => y.i === i).map((y, k, a) => ({ graphic: y.h.graphic || null, clip: y.mot, still: y.img, label: k === 0 ? x.label : '', title: i === lastOfOpen && k === a.length - 1 ? title : null })) }))
+      .filter(x => x.wav || fs.existsSync(x.shots[0].clip));     // a spoken line without its clip is left out
+    const kept = all.filter((x, i) => !x.speaker || fs.existsSync(list.find(y => y.i === i).mot));
+    log('render', film.length, 'scenes,', list.length, 'shots');
+    // few graphics: the carving/building once, big numbers at most twice in the film
+    const used = { build: 0, many: 0 }; for (const x of film) for (const h of x.shots) if (h.graphic && ++used[h.graphic.page] > (h.graphic.page === 'build' ? 1 : 2)) h.graphic = null;
+    // one calm flight over the real country down to the place, where the narrator first names it (owner 2026-12-28: motion graphics, little text)
+    const spot = film.findIndex((x, i) => x.wav && x.shots[0]?.label && !castByName(s.bible, x.shots[0].label) && dur(x.wav) >= 6.5);
+    if (spot >= 0 && s.bible.geo) try {
+      const at = await geoCheck(s.bible.geo), map = path.join(dir, 'map.mp4'), d = dur(film[spot].wav), len = 3.6;
+      if (at) {
+        if (!fs.existsSync(map)) execFileSync('python', ['-I', path.join(ROOT, 'scripts', 'terrain.py'), map, String(at.lat), String(at.lon), String(len + 0.2)], { stdio: 'inherit', timeout: 900000 });
+        const sh = film[spot].shots; s.mapUsed = true; sh.unshift({ map: true, clip: map, still: sh[0].still, label: sh[0].label, weight: sh.length * len / (d - len) }); sh[1].label = '';
       }
-      if (u.type === 'prints') { const p = prevPics(i); return p.length >= 2 ? { ...u, imgs: p.map(dataUrl) } : { type: 'text', lines: (u.captions || []).slice(0, 2) }; }
-      return u;
-    };
-    // safety net: a script written before the kit (or one where the AI chose no kit graphics) still gets some —
-    // a year card for every big-text card with a year, and a portrait the first time each main person is named
-    const KIT = ['year', 'portrait', 'faceoff', 'timeline', 'prints'];
-    if (all.filter(x => KIT.includes(x.ui?.type)).length < 3) {
-      for (const x of all) {
-        const ln = (x.ui?.type === 'text' && x.ui.lines) || [];
-        const yr = ln.join(' ').match(/\b(1\d{3}|[2-9]\d{2}|20[0-2]\d)\b/);
-        if (yr) x.ui = { type: 'year', big: ln.find(l => l.includes(yr[1])) || yr[1], label: ln.find(l => !l.includes(yr[1])) || '' };
-        // a name card ("पृथ्वीराज चौहान" / "चाहमान सम्राट") becomes that person's portrait
-        else if (ln.length && ln.length <= 2 && refFor(ln[0]) && ln[0].length < 30) x.ui = { type: 'portrait', name: ln[0], role: ln[1] || '' };
-      }
-      let added = 0;
-      looks.forEach((c, k) => {
-        if (added >= 3 || !c.name || !fs.existsSync(path.join(dir, `ref_${k}.jpg`))) return;
-        const key = [c.name, c.name.split(/[\s(/]/)[0]].filter(w => w.length >= 3);
-        const i = all.findIndex((x, j) => j > 0 && x.visual === 'ink' && key.some(w => x.text.includes(w)) && all[j - 1].visual !== 'ui' && all[j + 1]?.visual !== 'ui');
-        if (i < 0) return;
-        all[i] = { ...all[i], visual: 'ui', ui: { type: 'portrait', name: c.name.split(/\s*[(/]/)[0].trim(), role: /[a-z]/i.test(c.role || '') ? '' : c.role } };
-        added++;
-      });
-      log(`kit safety net: ${all.filter(x => KIT.includes(x.ui?.type)).length} documentary graphics`);
-    }
-    const sc = all.map((x, i) => {
-      const n = String(i).padStart(3, '0');
-      let uiStates = null;
-      if (x.visual === 'ui') {
-        try { x.ui = kitUi(x.ui, i); uiStates = renderUi(x.ui, path.join(dir, `ui${n}`)); } catch (e) { log('ui', i, 'failed → picture instead:', e.message.slice(0, 100)); }
-      }
-      const mapDir = path.join(dir, `map${n}`);
-      const isMap = x.visual === 'map' && fs.existsSync(path.join(mapDir, 'f0149.png'));
-      return { ...x, visual: uiStates ? 'ui' : isMap ? 'map' : 'ink', uiStates, mapDir: isMap ? mapDir : null,
-        img: x.visual === 'ink' ? imgOf(i) : pic(i),
-        motion: x.visual === 'ink' && fs.existsSync(path.join(dir, `mot${String(i).padStart(3, '0')}.mp4`)) ? path.join(dir, `mot${String(i).padStart(3, '0')}.mp4`) : null,
-        voFile: path.join(dir, `vo${n}.wav`), vo: dur(path.join(dir, `vo${n}.wav`)) };
-    });
-    // Mixkit tracks are fetched at run time (their licence doesn't allow re-hosting them in a public repo)
-    const mdir = path.join(ROOT, 'music');
-    fs.mkdirSync(mdir, { recursive: true });
-    for (const m of rj(path.join(ROOT, 'data', 'music.json'), [])) {
-      const f = path.join(mdir, `${m.name}.mp3`);
-      if (fs.existsSync(f)) continue;
-      const res = await fetch(m.url, { headers: { 'user-agent': 'ForgottenGathasBot/1.0' } });
-      if (res.ok) fs.writeFileSync(f, Buffer.from(await res.arrayBuffer()));
-      await new Promise(x => setTimeout(x, 1500));
-    }
-    // owner 2026-11-12: war / dramatic / epic music fitted to each chapter's mood (the outline gives every chapter a
-    // mood); one bed is built aligned to the chapter starts, tracks looped/trimmed and crossfaded at the joins
-    const lib = rj(path.join(ROOT, 'data', 'music.json'), []).filter(m => fs.existsSync(path.join(mdir, `${m.name}.mp3`)));
-    const usedTracks = [];
-    const musicPlan = (scs, total) => {
-      const segs = [];
-      scs.forEach(x => { const raw = s.script.chapters[x.ci]?.mood || 'war';
-        // owner 2026-11-13: WAR theme throughout; only the closing chapter may go sad/epic
-        const mood = x.ci === s.script.chapters.length - 1 && raw === 'sad' ? 'sad' : 'war'; if (!segs.length || segs.at(-1).ci !== x.ci) segs.push({ ci: x.ci, mood, start: x.start }); });
-      segs.forEach((g, k) => { g.len = (k < segs.length - 1 ? segs[k + 1].start : total) - g.start; });
-      // neighbouring chapters with the same mood share one track (no needless changes)
-      const merged = segs;   // every chapter its own track (war tracks rotate, so the music keeps changing)
-      const pickN = {};
-      const parts = merged.map((g, k) => {
-        const pool = lib.filter(m => m.mood === g.mood); const list = pool.length ? pool : lib;
-        const m = list[((pickN[g.mood] = (pickN[g.mood] ?? Math.floor(Math.random() * list.length)) + 1)) % list.length];
-        usedTracks.push(m.name);
-        const f = path.join(dir, `bed${k}.wav`);
-        execFileSync('ffmpeg', ['-v', 'error', '-y', '-stream_loop', '-1', '-i', path.join(mdir, `${m.name}.mp3`), '-t', (g.len + 3).toFixed(2),
-          '-af', 'aresample=48000,loudnorm=I=-16:TP=-2', '-ac', '2', f]);
-        return f;
-      });
-      const bed = path.join(dir, 'music_bed.wav');
-      if (parts.length === 1) fs.copyFileSync(parts[0], bed);
-      else {
-        let g = '', last = '[0:a]';
-        for (let k = 1; k < parts.length; k++) { g += `${last}[${k}:a]acrossfade=d=3[x${k}];`; last = `[x${k}]`; }
-        execFileSync('ffmpeg', ['-v', 'error', '-y', ...parts.flatMap(p => ['-i', p]), '-filter_complex', g.slice(0, -1).replace(/\[x\d+\]$/, ''), bed]);
-      }
-      log('music by mood:', merged.map((g, k) => `${g.mood}→${usedTracks[k]}`).join(', '));
-      return [bed];
-    };
-    log('render', sc.length, 'scenes…');
-    const out = renderVideo(sc, dir, { musicFiles: lib.length ? musicPlan : [] });
+    } catch (e) { log('map flight left out:', e.message.slice(0, 160)); }
+    const bed = await musicBed(path.join(dir, 'music_bed.wav'), s.voiceSeconds + 10, s.id);
+    const out = renderFilm(film, dir, { music: bed.file, tail: 1.5 });
     const pf = preflight(out.final, out.total);
     log('preflight', JSON.stringify(pf));
     if (!pf.ok) throw new Error('preflight failed: ' + pf.problems.join(', '));
-    // YouTube chapters from the real scene start times
+    const moving = out.shots.filter(x => x.clip).length;
+    log(`moving AI clips: ${moving}/${out.shots.length} (rest = depth camera)`);
     const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
     const marks = [['0:00', 'Intro']];
-    sc.forEach((x, i) => { if (x.chapterTitle) marks.push([fmt(out.starts[i]), x.chapterTitle]); });
-    s.chapters = marks; s.duration = out.total; s.music = [...new Set(usedTracks)];
-    s.sceneTimes = sc.map((x, i) => ({ text: x.text, start: out.starts[i], vo: x.vo }));
+    kept.forEach((x, i) => { if (x.chapterTitle) marks.push([fmt(out.starts[i]), x.chapterTitle]); });
+    s.chapters = marks; s.duration = out.total; s.music = bed.names; s.filmShots = out.shots;
+    s.sceneTimes = kept.map((x, i) => ({ text: x.text, speaker: x.speaker, start: out.starts[i], vo: (out.starts[i + 1] ?? out.total) - out.starts[i] }));
     s.stage = 'shorts'; save(r);
   }
   // 4 Shorts cut from this video, posted on the days without a new long video (asked 2026-11-01)
   if (s.stage === 'shorts') {
     // 4 Shorts per long video (owner 2026-11-12: 1 long + 4 Shorts every day on YouTube, Facebook and Instagram)
     if (!flag('SHORTS_ENABLED', 'true')) { s.shorts = []; s.stage = 'upload'; save(r); }
-    else try { s.shorts = await makeShorts(dir, s.script, s.sceneTimes, Number(env.SHORTS_PER_VIDEO || 4)); }
+    else try { s.shorts = await makeShorts(dir, s, shots(), Number(env.SHORTS_PER_VIDEO || 4)); }
     catch (e) { log('shorts failed (long video still goes ahead):', e.message.slice(0, 160)); s.shorts = []; }
     s.stage = 'upload'; save(r);
   }
@@ -294,6 +252,9 @@ async function step(r) {
   if (s.stage === 'upload' || s.stage === 'queue') {
     if (DRY) { log('dry run → not queued. Final:', path.join(dir, 'final.mp4')); return 'ready'; }
     const p = s.script.pack;
+    // the viral agent adds the words people really type about this subject
+    const more = await searchedFor([p.thumb_text.split('|')[0].trim(), ...s.bible.cast.slice(0, 2).map(c => c.name)]).catch(() => []);
+    p.tags = [...new Set([...(p.tags || []), ...more])].reduce((a, t) => (a.join(',').length + t.length < 440 ? [...a, t] : a), []);
     const meta = {
       run: s.id, topic: s.topic.topic, title: p.title.slice(0, 100), tags: p.tags, duration: s.duration,
       hashtags: (p.tags || []).filter(t => /^[a-z0-9 ]+$/i.test(t)).slice(0, 8).map(t => '#' + t.replace(/\s+/g, '')).join(' ') +
@@ -301,7 +262,7 @@ async function step(r) {
       // playlists (publish.js): one per format
       category: 'history', format: s.topic.format, seriesId: null, episode: null, seriesTitle: null,
       description: `${p.description}\n\nChapters\n${s.chapters.map(([t, n]) => `${t} ${n}`).join('\n')}\n\n` +
-        `Music: ${s.music.join(', ')} (Mixkit).\n\nयह वीडियो ऐतिहासिक स्रोतों पर आधारित है; जहाँ इतिहासकारों में मतभेद है, ` +
+        `Music: ${s.music.join(', ')}.${s.mapUsed ? ' Map: Sentinel-2 cloudless 2016 by EOX (https://s2maps.eu), contains modified Copernicus Sentinel data 2016, CC BY 4.0. Heights: Terrain Tiles (Mapzen, USGS and others).' : ''}\n\nयह वीडियो ऐतिहासिक स्रोतों पर आधारित है; जहाँ इतिहासकारों में मतभेद है, ` +
         `वहाँ बताया गया है। दृश्य AI से बने चित्र हैं (कलात्मक पुनर्निर्माण), असली तस्वीरें नहीं।`,
     };
     fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));

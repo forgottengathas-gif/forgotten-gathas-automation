@@ -1,0 +1,55 @@
+name: Parts test
+# checks the heavy tools on the cloud machine without touching the channel (nothing is published)
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; mkdir out_test; nproc; free -g | head -2; df -h . | tail -1
+          cat > j.json <<'J'
+          [{"image":"test/s02_1.jpg","seconds":2.5,"out":"out_test/hammer.mp4","prompt":"High quality 3D animated feature film, sharp stable faces, natural weight and smooth motion. The labourer swings the long hammer back over his shoulder and strikes the rock wall with full force, stone splinters burst out and fall, dust rises, the men behind him work. Static camera on a tripod."},
+           {"image":"test/s00_1.jpg","seconds":3.0,"out":"out_test/chisel.mp4","prompt":"High quality 3D animated feature film, sharp stable faces, natural weight and smooth motion. The labourer strikes the chisel with the wooden mallet again and again, stone chips fly, his arm moves up and down. Static camera on a tripod."}]
+          J
+          python scripts/cpu_clips.py j.json 80 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: clips, path: out_test, retention-days: 3 }
+  parts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q numpy pillow faster-whisper opencv-python-headless transformers playwright gradio_client
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/realesr-general-x4v3.pth
+            ~/.cache/terrain
+            ~/musetalk
+            ~/musetalk-venv
+          key: models-3
+      - run: time bash scripts/setup_lips.sh
+      - run: node scripts/test_voice.js && time node test/talk.mjs
+      - if: always()
+        env: { CHROME_PATH: /usr/bin/google-chrome, SOFT: '1' }
+        run: |
+          mkdir -p out_test
+          time python graphics/shot.py build.html "dir=down" 3 out_test/build.mp4
+          time python graphics/shot.py many.html "n=20000&thing=truck&word=ट्रक" 3 out_test/many.mp4
+      - if: always()
+        run: time python -I scripts/terrain.py out_test/map.mp4 20.0239 75.1792 3.8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: parts, path: out_test, retention-days: 3 }

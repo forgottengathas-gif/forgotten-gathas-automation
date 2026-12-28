@@ -12,3 +12,5 @@ brand/src/*.png
 brand/*.png
 !brand/logo_A.png
 brand/bg_raw.jpg
+__pycache__/
+out_test/

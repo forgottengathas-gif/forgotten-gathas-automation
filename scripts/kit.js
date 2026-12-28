@@ -9,7 +9,7 @@ import { aiJson, log, ROOT } from './lib.js';
 import { folder, list, uploadFile, move, download, usage, setName, QUEUE, READY } from './drive.js';
 import { makeThumb } from './thumb.js';
 
-const PLAYLIST = { warrior: 'महान योद्धा', battle: 'ऐतिहासिक युद्ध', empire: 'साम्राज्यों की गाथा', forgotten: 'भूली गाथाएँ',
+const PLAYLIST = { built: 'कैसे बना?', warrior: 'महान योद्धा', battle: 'ऐतिहासिक युद्ध', empire: 'साम्राज्यों की गाथा', forgotten: 'भूली गाथाएँ',
   mystery: 'इतिहास के रहस्य', freedom: 'आज़ादी की गाथाएँ', ancient: 'प्राचीन भारत' };
 const FIXED_TAGS = '#इतिहास #historyinhindi #indianhistory #ForgottenGathas';
 

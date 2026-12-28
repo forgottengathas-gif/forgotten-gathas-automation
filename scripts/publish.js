@@ -89,7 +89,7 @@ if (!already?.id) {
   // playlists: the category's + the series' own (owner 2026-11-12); a failure never blocks publishing
   try {
     // one playlist per format (warrior, battle, empire …) + one for all gathas
-    const FMT = { warrior: 'महान योद्धा', battle: 'भारत के ऐतिहासिक युद्ध', empire: 'साम्राज्यों की गाथा', forgotten: 'भूले हुए नायक',
+    const FMT = { built: 'कैसे बना? भारत के अजूबे', warrior: 'महान योद्धा', battle: 'भारत के ऐतिहासिक युद्ध', empire: 'साम्राज्यों की गाथा', forgotten: 'भूले हुए नायक',
       mystery: 'इतिहास के रहस्य', freedom: 'आज़ादी की गाथाएँ', ancient: 'प्राचीन भारत' };
     await addToPlaylist(await ensurePlaylist('all', 'सभी गाथाएँ | Forgotten Gathas', 'भारत के इतिहास की महान गाथाएँ, एक जगह।'), v.id);
     if (FMT[meta.format]) await addToPlaylist(await ensurePlaylist(`fmt-${meta.format}`, `${FMT[meta.format]} | Forgotten Gathas`), v.id);

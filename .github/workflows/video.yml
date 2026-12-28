@@ -31,6 +31,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   video:
@@ -49,26 +50,28 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-          pip install -q numpy pillow faster-whisper
+          pip install -q numpy pillow faster-whisper opencv-python-headless transformers playwright gradio_client
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           ffmpeg -version | head -1
           which google-chrome
-      - name: Whisper model cache
+      - name: Model cache (Whisper, depth, sharpening)
         uses: actions/cache@v4
         with:
-          path: ~/.cache/huggingface
-          key: whisper-small
-      - name: Satellite map tiles cache (Sentinel-2 cloudless 2016, EOX, CC BY 4.0)
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/s2tiles
-          key: s2tiles-${{ github.run_id }}
-          restore-keys: s2tiles-
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/realesr-general-x4v3.pth
+            ~/.cache/terrain
+            ~/musetalk
+            ~/musetalk-venv
+          key: models-3
+      - name: Lip mover (first run only)
+        run: bash scripts/setup_lips.sh
       - name: Restore work in progress
         uses: actions/cache/restore@v4
         with:
           path: runs
-          key: runs-${{ github.run_id }}
-          restore-keys: runs-
+          key: film2-${{ github.run_id }}
+          restore-keys: film2-
       - name: Secrets
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
@@ -78,7 +81,9 @@ jobs:
           TOPIC: ${{ inputs.topic }}
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry }}
           CHROME_PATH: /usr/bin/google-chrome
+          SOFT: '1'
         run: |
+          node scripts/test_voice.js
           set -- run
           [ "$DRY" = "true" ] && set -- "$@" --dry
           [ -n "$TOPIC" ] && set -- "$@" --topic "$TOPIC"
@@ -88,7 +93,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: runs
-          key: runs-${{ github.run_id }}
+          key: film2-${{ github.run_id }}
       - name: Keep the finished video (7 days)
         if: always()
         uses: actions/upload-artifact@v4
@@ -166,3 +171,18 @@ jobs:
           node scripts/tune.js
           rm -f .env
           bash scripts/commit_state.sh "state: weekly analysis"
+
+  # a failure must reach the owner the same day (lesson 2026-12-27): one open issue, GitHub mails it to him
+  alert:
+    needs: [video, publish, short]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          n=$(gh issue list -R "$R" --state open --search "Automation रुकी in:title" --json number -q '.[0].number')
+          m="यह run रुक गया: $URL"
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$R" -b "$m"; else gh issue create -R "$R" -t "Automation रुकी: Forgotten Gathas" -b "$m"; fi

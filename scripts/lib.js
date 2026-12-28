@@ -2,6 +2,7 @@
 // Secrets are read from .env (or process.env on GitHub) and never printed.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,7 +49,7 @@ export async function httpJson(url, opts = {}, { tries = 3, timeoutMs = 120000 }
   throw last;
 }
 
-const GEMINI_TEXT = ['gemini-3.6-flash', 'gemini-3.8-flash'];
+const GEMINI_TEXT = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash'];   // ~20 free calls a day EACH (2026-12-28: two more, before the weak ones)
 // owner 2026-11-13: a free 2nd tier before the weak lite model (no free DeepSeek on OpenRouter that day)
 const OPENROUTER_TEXT = ['nvidia/nemotron-3-ultra-550b-a55b:free', 'google/gemma-4-31b-it:free'];
 const GEMINI_LITE = ['gemini-3.1-flash-lite'];
@@ -82,6 +83,7 @@ const bench = (m, e) => { if (/abort|timeout|HTTP (429|5\d\d)|fetch failed|ECONN
 export async function aiJson(prompt, opts = {}) {
   for (let round = 0; ; round++) {
     try { return await aiJsonOnce(prompt, opts); } catch (e) {
+      if (opts.strong && (round >= 2 || !/HTTP 5|abort|timeout|fetch failed/i.test(e.message))) { e.wait = true; throw e; }
       if (round >= 2) throw e;
       log(`all AI models busy (round ${round + 1}), waiting 90 s…`);
       benched.clear();
@@ -90,7 +92,7 @@ export async function aiJson(prompt, opts = {}) {
   }
 }
 
-async function geminiJson(model, prompt, { temperature, system, attempt }) {
+async function geminiJson(model, prompt, { temperature, system, attempt, timeoutMs = 100000 }) {
   const d = await httpJson(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
@@ -99,7 +101,7 @@ async function geminiJson(model, prompt, { temperature, system, attempt }) {
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: attempt ? 0.4 : temperature, responseMimeType: 'application/json' },
     }),
-  }, { tries: 1, timeoutMs: 100000 });
+  }, { tries: 1, timeoutMs });
   return d.candidates?.[0]?.content?.parts?.map(p => p.text).join('');
 }
 
@@ -116,25 +118,29 @@ async function chatJson(url, key, model, prompt, { temperature, system }, extra 
 }
 
 // order: Gemini flash → OpenRouter free (Nemotron Ultra, Gemma 4) → Gemini lite → Groq
-async function aiJsonOnce(prompt, { check = x => x, temperature = 0.9, system } = {}) {
+// strong: only the good Hindi writers. 2026-12-28: a full script written by flash-lite + corrected by gpt-oss-20b was unusable
+// (every chapter began again, broken Hindi) → better no script today than a bad one; e.wait tells the pipeline to try next run.
+async function aiJsonOnce(prompt, { check = x => x, temperature = 0.9, system, strong = false, timeoutMs } = {}) {
   const errors = [];
   const tiers = [
-    ...GEMINI_TEXT.map(m => [m, a => geminiJson(m, prompt, { temperature, system, attempt: a })]),
+    ...GEMINI_TEXT.map(m => [m, a => geminiJson(m, prompt, { temperature, system, attempt: a, timeoutMs })]),
+    ...(strong ? [] : [
     ...(env.OPENROUTER_API_KEY ? OPENROUTER_TEXT.map(m => [m, () => chatJson('https://openrouter.ai/api/v1/chat/completions', env.OPENROUTER_API_KEY, m, prompt, { temperature, system })]) : []),
     ...GEMINI_LITE.map(m => [m, a => geminiJson(m, prompt, { temperature, system, attempt: a })]),
     ...GROQ_TEXT.map(m => [m, () => chatJson('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, m, prompt, { temperature, system }, { response_format: { type: 'json_object' } })]),
+    ]),
   ];
   for (const [model, call] of tiers) {
     for (let attempt = 0; attempt < 2 && !isBenched(model); attempt++) {
       try {
         return { model, data: check(parseJson(await call(attempt))) };
       } catch (e) {
-        bench(model, e); errors.push(`${model}: ${e.message.slice(0, 120)}`);
+        if (env.AI_DEBUG) log('ai', model, e.message.slice(0, 160)); bench(model, e); errors.push(`${model}: ${e.message.slice(0, 120)}`);
         if (!/JSON|no |too few|empty/i.test(e.message)) break;   // only bad-JSON replies are worth a second try
       }
     }
   }
-  if (!errors.length) { benched.clear(); return aiJson(prompt, { check, temperature, system }); }  // all benched: retry everything
+  if (!errors.length) { benched.clear(); if (strong) throw new Error('all strong models benched: HTTP 503'); return aiJson(prompt, { check, temperature, system }); }  // all benched: retry everything
   throw new Error('All AI models failed:\n' + errors.join('\n'));
 }
 
@@ -171,6 +177,11 @@ export function cleanTtsPcm(pcm, sr = 24000) {
     let j = i; while (j < end && !quiet(j) && j - i < 26) j++;
     if (j - i < 26 && quiet(j)) { x.fill(0, i * win, j * win); cut++; i = j; }
   }
+  // the "shhh" itself (owner 2026-12-28), wherever it sits, also glued to the last word: loud AND flat like TV snow.
+  // Measured: bursts rms ≥ 0.5 and flatness ≥ 0.5; the loudest real श/स/ष/छ only rms 0.17, so no letter is ever cut
+  for (const [a0, b0] of staticBursts(x, sr)) { cut++;
+    const n = Math.round(sr * 0.004); for (let i = a0; i < b0; i++) x[i] = i - a0 < n ? x[i] * (1 - (i - a0) / n) : 0;
+    for (let k = Math.floor(a0 / win); k <= Math.floor(b0 / win) && k < nw; k++) if (k * win >= a0) { rms[k] = 0; zcr[k] = 0; } }
   // soft hiss tail/head (owner 2026-11-13: "static noise at the end must never come again"): low level but noisy
   // (rms < 0.07 with many zero crossings) right at the clip edge → trimmed, then the 15 ms fades below
   const hiss = w => rms[w] < 0.07 && zcr[w] > 0.18;
@@ -181,6 +192,38 @@ export function cleanTtsPcm(pcm, sr = 24000) {
   const f = Math.min(out.length >> 1, Math.round(sr * 0.015));   // 15 ms fades, no clicks
   for (let i = 0; i < f; i++) { out[i] = out[i] * i / f; out[out.length - 1 - i] = out[out.length - 1 - i] * i / f; }
   return { pcm: Buffer.from(out.buffer), cut };
+}
+
+// [from, to) sample ranges of loud flat noise (TV-snow static) in 16-bit mono speech
+export function staticBursts(x, sr = 24000) {
+  const N = 512, hop = 120, list = [];
+  const flat = o => {
+    const re = new Float64Array(N), im = new Float64Array(N);
+    for (let i = 0; i < N; i++) re[i] = x[o + i] / 32768 * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+    for (let i = 1, j = 0; i < N; i++) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { const t = re[i]; re[i] = re[j]; re[j] = t; } }
+    for (let L = 2; L <= N; L <<= 1) for (let i = 0; i < N; i += L) for (let k = 0; k < L / 2; k++) {
+      const c = Math.cos(-2 * Math.PI * k / L), q = Math.sin(-2 * Math.PI * k / L), a = i + k, b = a + L / 2;
+      const r = re[b] * c - im[b] * q, m = re[b] * q + im[b] * c; re[b] = re[a] - r; im[b] = im[a] - m; re[a] += r; im[a] += m; }
+    let l = 0, t = 0, n = 0;
+    for (let k = Math.ceil(200 * N / sr); k < 11000 * N / sr; k++) { const p = re[k] ** 2 + im[k] ** 2 + 1e-14; l += Math.log(p); t += p; n++; }
+    return Math.exp(l / n) / (t / n);
+  };
+  const level = (o, n) => { let e = 0; for (let i = o; i < o + n; i++) e += (x[i] / 32768) ** 2; return Math.sqrt(e / n); };
+  for (let o = 0; o + N <= x.length; o += hop) if (level(o, N) > 0.27 && flat(o) > 0.4) {
+    const last = list.at(-1); if (last && o <= last[1] + sr * 0.06) last[1] = o + N; else list.push([o, o + N]);
+  }
+  // grow to the true edges: 2 ms steps while it is still louder than speech ever is next to it
+  for (const r of list) { while (r[0] > 48 && level(r[0] - 48, 48) > 0.2 && flat(Math.max(0, r[0] - 256)) > 0.3) r[0] -= 48;
+    while (r[1] + 48 < x.length && level(r[1], 48) > 0.05) { if (r[1] + N < x.length && flat(r[1]) < 0.3) break; r[1] += 48; } if (x.length - r[1] < 1200) r[1] = x.length; }
+  return list;
+}
+
+// noise in any sound or video file, as [from, to] seconds; fix = silence it in place (mono wav only)
+export function hissIn(f, { fix = false } = {}) {
+  const sr = 48000, b = execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-ac', '1', '-ar', String(sr), '-f', 's16le', '-'], { maxBuffer: 1 << 30 });
+  const x = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~1))), list = staticBursts(x, sr);
+  if (fix && list.length) { for (const [p, q] of list) for (let i = p; i < q; i++) x[i] = i - p < 192 ? x[i] * (1 - (i - p) / 192) : 0; writeWav(f, Buffer.from(x.buffer), sr); }
+  return list.map(r => r.map(v => +(v / sr).toFixed(3)));
 }
 
 export function writeWav(file, pcm, sr = 24000) {
@@ -209,6 +252,7 @@ export async function tts(text, wavPath, { voice = 'Charon', models = TTS_MODELS
       }, { tries: 2, timeoutMs: 180000 });
       const { pcm, cut } = cleanTtsPcm(Buffer.from(d.candidates[0].content.parts[0].inlineData.data, 'base64'));
       writeWav(wavPath, pcm);
+      const left = hissIn(wavPath, { fix: true }); if (left.length) { log('voice: noise left after cleaning, silenced', JSON.stringify(left)); if (hissIn(wavPath).length) { fs.rmSync(wavPath); throw new Error('voice still noisy'); } }
       return { model, seconds: pcm.length / 48000, cut };
     } catch (e) { last = e; if (/daily quota|HTTP 429/.test(e.message)) e.quota = true; }
   }
@@ -260,4 +304,22 @@ export async function fluxImage(prompt, outPath, { width = 1024, height = 576, l
   }, { tries: 2, timeoutMs: 90000 }).catch(e => { throw new Error(`klein: ${last?.message} | schnell: ${e.message}`); });
   fs.writeFileSync(outPath, Buffer.from(d.result.image, 'base64'));
   return { model: 'flux-1-schnell', attempt: 4 };
+}
+
+// One picture from exactly this prompt (director.js builds it): FLUX.2 klein 4B (Apache-2.0), up to 3 reference portraits.
+// About 104-110 neurons at any size up to 1344x768 → ~93 pictures on the free 10,000 a day. A full quota throws e.quota.
+export async function fluxRaw(prompt, outPath, { width = 1344, height = 768, refs = [] } = {}) {
+  let last;
+  for (let k = 0; k < 3; k++) {
+    const fd = new FormData();
+    fd.append('prompt', k < 2 ? prompt : softPrompt(prompt)); fd.append('width', String(width)); fd.append('height', String(height));
+    refs.slice(0, 3).forEach((f, i) => fd.append(`input_image_${i}`, new Blob([fs.readFileSync(f)], { type: 'image/jpeg' }), `ref${i}.jpg`));
+    try {
+      const d = await httpJson(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`,
+        { method: 'POST', headers: { authorization: `Bearer ${env.CF_API_TOKEN}` }, body: fd }, { tries: 1, timeoutMs: 120000 });
+      if (!d.result?.image) throw new Error('no image');
+      fs.writeFileSync(outPath, Buffer.from(d.result.image, 'base64')); return;
+    } catch (e) { last = e; if (/4006|daily free|allocation/i.test(e.message)) { e.quota = true; throw e; } }
+  }
+  throw last;
 }

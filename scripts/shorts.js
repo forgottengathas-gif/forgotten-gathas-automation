@@ -1,84 +1,98 @@
-// Shorts from a finished long video (owner 2026-11-12: 4 Shorts a day on YouTube, Facebook and Instagram).
-// AI picks self-contained gripping moments (30-44 s, so the same file also works as an Instagram Reel — the IG API
-// failed above ~45 s on every account so far); each is cut from final.mp4 and rebuilt vertically (1080x1920):
-// blurred fill, the 16:9 picture in the middle, a big Hindi hook on top, big timed Hindi captions under it, and
-// "पूरी गाथा YouTube पर — Forgotten Gathas" at the bottom.
+// Shorts (owner's reference 2026-12-28: youtu.be/shorts/1BiZw_dpM58, 3.1 lakh views from a channel with 453 subs):
+// every Short is its OWN small story with its own voice, not a piece cut out of the long video. First line = a fact that
+// sounds impossible, then one person's story, then the answer. Full vertical moving pictures (our clips of the long
+// video, cropped around the main subject), 2-3 word captions low in the middle, dark realistic look, no logo cards.
+// 34-44 s, because the Instagram API refused longer files on every account so far.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ROOT, aiJson, log } from './lib.js';
+import { ROOT, aiJson, env, log, tts, TTS_MODELS } from './lib.js';
+import { NARRATOR, bannedHits } from './script_writer.js';
 import { textPng, escHtml } from './ui.js';
+import { spokenHindi } from './hindi_numbers.js';
 import { rulesFor } from './rules.js';
+import { musicBed } from './music.js';
+import { dur, lufs } from './film.js';
 
-const MAX = 44, MIN = 25;
-const assTime = t => { const cs = Math.max(0, Math.round(t * 100)); return `${Math.floor(cs / 360000)}:${String(Math.floor(cs / 6000) % 60).padStart(2, '0')}:${String(Math.floor(cs / 100) % 60).padStart(2, '0')}.${String(cs % 100).padStart(2, '0')}`; };
-const assEsc = s => String(s).replace(/[{}\\]/g, '').replace(/\n/g, ' ');
+const MAX = 44, MIN = 26, FPS = 24, words = t => String(t).trim().split(/\s+/).filter(Boolean);
+const ff = a => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: ['ignore', 'inherit', 'inherit'] });
 
-// scenes: [{text, start, vo}] on the final video's timeline
-export async function makeShorts(dir, script, scenes, count = 4) {
-  const list = scenes.map((s, i) => `[${i}] (${s.vo.toFixed(1)}s) ${s.text}`).join('\n');
-  const { data } = await aiJson(
-    `These are the narrated scenes of a Hindi history documentary video "${script.pack.title}" (index, seconds, text):\n${list.slice(0, 14000)}\n\n` +
-    `Pick ${count} Shorts. Each = a run of CONSECUTIVE scenes totalling ${MIN + 5}-${MAX} seconds that grips on its ` +
-    `own: it starts on a strong line (a battle cry, a siege, a betrayal, an astonishing fact, a mystery) and ends on a punch or an open ` +
-    `question that makes people want the full story. Spread them across the story (beginning, middle, before the ` +
-    `climax); never give away the final twist. No overlaps. For each give a hook for the top of the screen (Hindi in ` +
-    `Devanagari, max 6 words, true to the clip) and a Shorts title (Hindi, max 70 chars, honest curiosity about the event or person — never words like "प्रमाण नहीं", "लोककथा", "अधूरा").\n` +
-    rulesFor('shorts') +
-    `Return JSON {"shorts":[{"from":first index,"to":last index,"hook":"...","title":"..."}]}`,
-    { check: d => { if (!d.shorts?.length) throw new Error('no shorts'); return d; }, temperature: 0.6 },
-  );
-  const clipText = sh => scenes.slice(Number(sh.from), Number(sh.to) + 1).map(s => s.text).join(' ');
-  const fix = await aiJson(
-    `Check each Short's title and hook against what its clip actually says. Keep curiosity, remove anything invented ` +
-    `or exaggerated.\n` + JSON.stringify(data.shorts.map((sh, i) => ({ i, title: sh.title, hook: sh.hook, clip: clipText(sh).slice(0, 1500) }))) +
-    `\nReturn JSON {"shorts":[{"i":0,"title":"honest Hindi title max 70 chars","hook":"honest Hindi hook max 6 words"}]}`,
-    { check: d => { if (!d.shorts?.length) throw new Error('no fixes'); return d; }, temperature: 0.3 },
-  ).catch(() => null);
-  for (const f of fix?.data?.shorts || []) if (data.shorts[f.i] && f.title) Object.assign(data.shorts[f.i], { title: f.title, hook: f.hook || data.shorts[f.i].hook });
+export async function writeShorts(s, shots, count) {
+  const facts = s.script.chapters.map(c => c.scenes.map(x => x.text).join(' ')).join('\n').slice(0, 15000);
+  const pics = shots.filter(x => !x.h.host && !x.h.line).map(x => `${x.n}: ${[(x.h.who || []).join('+'), x.h.others, x.h.doing].filter(Boolean).join(', ').slice(0, 150)}`).join('\n');
+  const { data } = await aiJson(`${NARRATOR}\n\nWrite ${count} different YouTube Shorts in Hindi from the facts of this history film (use only these facts):\n${facts}\n\n` +
+    `Each Short is a COMPLETE small story of its own (nobody has seen the film): line 1 = one concrete fact that sounds impossible, max 10 words, no greeting, no question; ` +
+    `line 2 = the open question; then ONE person or ONE moment told step by step with rising tension; the last line gives the answer, a punch, and leads back into line 1. ` +
+    `9-11 lines of 6-11 words, 78-92 words together, spoken, short, concrete. Each Short about something else.\n` +
+    `For every line choose the moving picture that shows it (number); don't use a number twice in one Short:\n${pics}\n` + rulesFor('shorts') +
+    `Return JSON {"shorts":[{"title":"Hindi, max 70 chars, honest curiosity","hook":"max 5 Hindi words","lines":[{"text":"...","shot":12}]}]}`,
+  { check: d => {
+    const ok = new Set(shots.map(x => x.n));
+    d.shorts = (d.shorts || []).filter(h => h.title && h.lines?.length >= 6 && !bannedHits(h.lines.map(l => l.text).join(' ')).length);
+    for (const h of d.shorts) { const n = h.lines.reduce((a, l) => a + words(l.text).length, 0); if (n > 104 || n < 55) h.drop = true; h.lines.forEach(l => { l.shot = ok.has(Number(l.shot)) ? Number(l.shot) : shots[0].n; }); }
+    d.shorts = d.shorts.filter(h => !h.drop).slice(0, count);
+    if (!d.shorts.length) throw new Error('no usable shorts'); return d; }, temperature: 0.75 });
+  const fix = await aiJson(`Facts:\n${facts}\n\nCheck these Shorts. Any line, title or hook that says more than the facts → rewrite it honestly in the same length and voice.\n` +
+    JSON.stringify(data.shorts.map((h, i) => ({ i, title: h.title, hook: h.hook, lines: h.lines.map(l => l.text) }))) + `\nReturn JSON {"shorts":[{"i":0,"title":"...","hook":"...","lines":["same number of lines"]}]}`,
+  { check: d => { if (!d.shorts?.length) throw new Error('no check'); return d; }, temperature: 0.2 }).catch(() => null);
+  for (const f of fix?.data.shorts || []) { const h = data.shorts[f.i]; if (h && f.lines?.length === h.lines.length) { h.title = f.title || h.title; h.hook = f.hook || h.hook; h.lines.forEach((l, k) => { l.text = f.lines[k] || l.text; }); } }
+  return data.shorts;
+}
 
-  fs.mkdirSync(path.join(dir, 'fonts'), { recursive: true });
-  for (const f of fs.readdirSync(path.join(ROOT, 'fonts')).filter(f => f.endsWith('.ttf'))) fs.copyFileSync(path.join(ROOT, 'fonts', f), path.join(dir, 'fonts', f));
+// 200000 → 2 लाख, 15000 → 15 हज़ार (years stay digits)
+export const nice = t => String(t).replace(/\d[\d,]{3,}/g, x => { const n = Number(x.replace(/,/g, ''));
+  return n >= 1e7 && n % 1e6 === 0 ? `${n / 1e7} करोड़` : n >= 1e5 && n % 1e4 === 0 ? `${n / 1e5} लाख` : n >= 3000 && n % 1000 === 0 ? `${n / 1000} हज़ार` : x; });
+// 2-3 words at a time, never one word alone, timed by the letters inside each spoken line
+export function captions(text, at, len) {
+  const out = []; let cur = [];
+  for (const x of words(nice(text))) { cur.push(x); if (cur.length === 3 || (cur.length === 2 && cur.join('').length > 11) || /[।!?…,]$/.test(x)) { out.push(cur); cur = []; } }
+  if (cur.length) out.push(cur);
+  for (let i = out.length - 1; i > 0; i--) if (out[i].length === 1) { if (out[i - 1].length < 3) out[i - 1].push(...out.splice(i, 1)[0]); else out[i].unshift(out[i - 1].pop()); }
+  if (out.length > 1 && out[0].length === 1) out[1].unshift(...out.shift());
+  const c = out.map(x => x.join(' ')), all = c.join('').length; let t = at;
+  return c.map(x => { const d = len * x.length / all, r = { text: x.replace(/[।]/g, ''), t, e: t + d }; t += d; return r; });
+}
+
+export async function makeShorts(dir, s, shots, count = 4) {
+  const planF = path.join(dir, 'shorts_plan.json'); let plan;
+  try { plan = JSON.parse(fs.readFileSync(planF, 'utf8')); } catch { plan = await writeShorts(s, shots, count); fs.writeFileSync(planF, JSON.stringify(plan, null, 1)); }
   const out = [];
-  for (const [k, sh] of data.shorts.slice(0, count).entries()) {
-    let a = Math.max(0, Math.min(scenes.length - 1, Number(sh.from))), b = Math.max(a, Math.min(scenes.length - 1, Number(sh.to)));
-    // keep it ≤ MAX s (Instagram): drop scenes from the end; too short: add the next scene if it fits
-    while (b > a && scenes[b].start + scenes[b].vo - scenes[a].start > MAX - 0.6) b--;
-    while (b + 1 < scenes.length && scenes[b + 1].start + scenes[b + 1].vo - scenes[a].start <= MAX - 0.6 && scenes[b].start + scenes[b].vo - scenes[a].start < MIN + 5) b++;
-    const start = scenes[a].start, dur = Math.min(MAX, scenes[b].start + scenes[b].vo + 0.6 - start);
-    if (dur < MIN) { log(`short ${k + 1} skipped: only ${dur.toFixed(0)} s`); continue; }
-    // captions: each scene's words in chunks of 4, spread over that scene's spoken time. Every text is a PNG drawn by
-    // Chrome (correct Hindi shaping) and overlaid at its time — never libass (it broke matras on the runner).
-    const cdir = path.join(dir, `sh${k}`); fs.mkdirSync(cdir, { recursive: true });
-    const caps = [];
-    for (let i = a; i <= b; i++) {
-      const words = scenes[i].text.split(/\s+/).filter(Boolean), chunks = [];
-      for (let w = 0; w < words.length; w += 4) chunks.push(words.slice(w, w + 4).join(' '));
-      if (chunks.length > 1 && chunks.at(-1).split(' ').length < 2) chunks.splice(-2, 2, chunks.at(-2) + ' ' + chunks.at(-1));
-      const t0 = scenes[i].start - start + 0.15, per = (scenes[i].vo - 0.2) / chunks.length;
-      chunks.forEach((c, j) => caps.push({ t: t0 + j * per, e: Math.min(dur, t0 + (j + 1) * per), text: c }));
-    }
-    const OUT = 'text-shadow:-5px -5px 0 #000,5px -5px 0 #000,-5px 5px 0 #000,5px 5px 0 #000,0 6px 0 #000,0 8px 18px rgba(0,0,0,.8)';
-    const frame = textPng(`<div class="h">${escHtml(sh.hook)}</div><div class="g">पूरी गाथा YouTube पर — Forgotten Gathas ▶</div>`,
-      `.h{position:absolute;left:60px;right:60px;top:250px;text-align:center;font:800 104px/1.2 M;color:#ffd540;${OUT}}` +
-      `.g{position:absolute;left:0;right:0;bottom:220px;text-align:center;font:800 48px M;color:#f0d890;${OUT}}`, path.join(cdir, 'frame.png'), 1080, 1920);
-    const capPng = caps.map((c, j) => textPng(`<div class="c">${escHtml(c.text)}</div>`,
-      `.c{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 60px;font:800 78px/1.25 M;color:#fff;${OUT}}`,
-      path.join(cdir, `c${j}.png`), 1080, 320));
-    let g = `[0:v]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:2,eq=brightness=-0.25[bg];` +
-      `[b]scale=1080:-2[fg];[bg][fg]overlay=0:(H-h)/2-60[s0];[s0][1:v]overlay=0:0[t0];`;
-    caps.forEach((c, j) => { g += `[t${j}][${j + 2}:v]overlay=0:1290:enable='between(t,${c.t.toFixed(2)},${c.e.toFixed(2)})'[t${j + 1}];`; });
-    g += `[t${caps.length}]format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[v]`;
-    fs.writeFileSync(path.join(dir, `short${k}.filter`), g);
-    const outF = `short${k}.mp4`;
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', start.toFixed(2), '-t', dur.toFixed(2), '-i', 'final.mp4',
-      '-loop', '1', '-i', path.relative(dir, frame), ...capPng.flatMap(p => ['-loop', '1', '-i', path.relative(dir, p)]),
-      '-/filter_complex', `short${k}.filter`,
-      '-map', '[v]', '-map', '0:a', '-t', dur.toFixed(2), '-r', '30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-c:a', 'aac', '-b:a', '160k',
-      '-af', 'afade=t=out:st=' + (dur - 0.8).toFixed(2) + ':d=0.8', '-movflags', '+faststart', `short${k}.tmp.mp4`], { cwd: dir, stdio: 'inherit' });
-    fs.renameSync(path.join(dir, `short${k}.tmp.mp4`), path.join(dir, outF));
-    out.push({ file: outF, title: String(sh.title).slice(0, 90), hook: sh.hook, start, dur });
-    log(`short ${k + 1}: ${dur.toFixed(0)} s — ${sh.title}`);
+  for (const [k, h] of plan.entries()) {
+    const T = path.join(dir, `sh${k}`), file = `short${k}.mp4`; fs.mkdirSync(T, { recursive: true });
+    try {
+      const wav = path.join(T, 'voice.wav');
+      if (!fs.existsSync(wav)) await tts(h.lines.map(l => spokenHindi(l.text)).join('\n'), wav, { voice: env.VOICE || 'Algenib', models: TTS_MODELS });
+      fs.writeFileSync(path.join(T, 'lines.json'), JSON.stringify(h.lines.map(l => spokenHindi(l.text))));
+      execFileSync('python', ['-I', path.join(ROOT, 'scripts', 'align.py'), wav, path.join(T, 'lines.json'), path.join(T, 'l_')], { stdio: 'ignore' });
+      const cut = h.lines.map((_, i) => dur(path.join(T, `l_${String(i).padStart(3, '0')}.wav`))), raw = cut.reduce((a, b) => a + b, 0);
+      const tempo = Math.min(1.22, Math.max(Number(env.VOICE_TEMPO || 1.08), raw / (MAX - 0.8))), total = raw / tempo + 0.5;
+      if (total > MAX + 0.3 || total < MIN) { log(`short ${k + 1} skipped: ${total.toFixed(0)} s`); continue; }
+      let t = 0; const caps = [], segs = [];
+      h.lines.forEach((l, i) => {
+        const len = cut[i] / tempo, x = shots.find(y => y.n === l.shot), f0 = Math.round(t * FPS), f1 = Math.round((i === h.lines.length - 1 ? total : t + len) * FPS), n = f1 - f0;
+        caps.push(...captions(l.text, t, len)); t += len;
+        const clip = fs.existsSync(x.mot) ? x.mot : null, seg = path.join(T, `v${i}.mp4`), fx = Math.min(1, Math.max(0, ((s.eye?.[x.n]?.focus ?? 50) / 100 * 3413 - 540) / 2333));
+        const have = clip ? dur(clip) : 0, slow = clip ? Math.max(1, (n / FPS) / (have - 0.09)) : 1;
+        const v = `scale=3413:1920:flags=lanczos,crop=1080:1920:${Math.round(fx * 2333)}:0,`;
+        ff([...(clip ? ['-i', clip] : ['-loop', '1', '-framerate', String(FPS), '-i', x.img]), '-vf', (clip ? `setpts=${slow.toFixed(4)}*(PTS-STARTPTS),fps=${FPS},` : '') + v +
+          (clip ? '' : `zoompan=z='1+0.0009*on':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=${FPS},`) + 'eq=contrast=1.05:saturation=1.05:brightness=-0.02,unsharp=5:5:0.4,setsar=1,format=yuv420p',
+          '-frames:v', String(n), '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', seg]);
+        segs.push(seg);
+      });
+      fs.writeFileSync(path.join(T, 'v.txt'), segs.map(f => `file '${path.resolve(f).replace(/\\/g, '/')}'`).join('\n'));
+      const bed = (await musicBed(path.join(T, 'bed.wav'), total + 1)).file, V = lufs(wav), gain = V - 11 - lufs(bed);
+      const png = caps.map((c, j) => textPng(`<div class="c">${escHtml(c.text)}</div>`,
+        `.c{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 70px;font:800 92px/1.2 M;color:#fff;-webkit-text-stroke:14px #000;paint-order:stroke fill;text-shadow:0 6px 20px rgba(0,0,0,.85)}`, path.join(T, `c${j}.png`), 1080, 300));
+      // captions change on frames; each PNG is only read once
+      let g = '', last = '[0:v]'; caps.forEach((c, j) => { g += `${last}[${j + 3}:v]overlay=0:1230:enable='between(t,${c.t.toFixed(3)},${(c.e - 0.001).toFixed(3)})'[o${j}];`; last = `[o${j}]`; });
+      g += `${last}format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[v];` +
+        `[1:a]atempo=${tempo.toFixed(4)},highpass=f=70,aresample=48000,aformat=channel_layouts=stereo,apad[vo];[2:a]volume=${gain.toFixed(1)}dB,afade=t=out:st=${(total - 0.7).toFixed(2)}:d=0.7[m];[vo][m]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5,aresample=48000[a]`;
+      fs.writeFileSync(path.join(T, 'f.txt'), g);
+      ff(['-f', 'concat', '-safe', '0', '-i', path.join(T, 'v.txt'), '-i', wav, '-i', bed, ...png.flatMap(p => ['-i', p]), '-/filter_complex', path.join(T, 'f.txt'), '-map', '[v]', '-map', '[a]', '-t', total.toFixed(3), '-r', String(FPS),
+        '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', path.join(dir, file)]);
+      out.push({ file, title: String(h.title).slice(0, 90), hook: h.hook, dur: total, text: h.lines.map(l => l.text).join(' ') });
+      log(`short ${k + 1}: ${total.toFixed(0)} s: ${h.title}`);
+    } catch (e) { log(`short ${k + 1} failed:`, e.message.slice(0, 160)); if (e.quota) break; }
   }
   fs.writeFileSync(path.join(dir, 'shorts.json'), JSON.stringify(out, null, 2));
   return out;

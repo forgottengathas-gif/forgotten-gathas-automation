@@ -1,5 +1,5 @@
 // Full Hindi history-documentary script (Forgotten Gathas): outline with documented key facts + a look bible for
-// every historical figure → chapter by chapter (draft + documentary-editor pass) → length + banned-phrase sweeps →
+// every historical figure → the whole film in one call → code finds faults → editor pass(es) →
 // web fact-check (Groq browser_search) → packaging (title, description, tags, thumbnail) verified against the script.
 import fs from 'node:fs';
 import { aiJson, env, httpJson, log, parseJson } from './lib.js';
@@ -8,48 +8,35 @@ import { rulesFor } from './rules.js';
 
 const words = s => String(s).trim().split(/\s+/).filter(Boolean).length;
 // Charon reads Hindi at ~180 words/min (dry run 2: 2,438 words = 13.5 min) → 3,000 words ≈ 17 min (owner: 15-20)
-let TARGET = Number(env.TARGET_WORDS || 3000);
+let TARGET = Number(env.FILM_WORDS || 1700);
 
-// visual: "ink" = a cinematic AI picture, "map" = animated map of a real place, "ui" = on-screen motion graphic
-// (date card, big line, a document/letter/farman). Maps and UI cost no image quota.
-const SCENE_SHAPE = `"scenes":[{"text":"Hindi narration in Devanagari for this beat, 2-4 short punchy sentences, 22-30 words (about 9 seconds; the edit cuts it into two shots)",
-"visual":"ink" or "map" or "ui",
-"prompt":"ink only, in ENGLISH: one clear cinematic film-still moment of this beat: who (name the historical figures
-exactly as in the look bible), what they do, where, period costume/armour/architecture of that exact era and region,
-light and mood; one main subject, wide or medium shot; no text, no gore",
-"place":"map only: the real place in ENGLISH (e.g. 'Haldighati, Rajasthan, India')",
-"ui":"ui only, one of {"type":"text","lines":["1-3 very short Hindi lines shown big"]} |
-{"type":"year","big":"a year or date in digits, e.g. 1576 or 18 जून 1576","label":"what happened, max 6 Hindi words"} |
-{"type":"portrait","name":"a person exactly as named in the look bible","role":"who they were, max 6 Hindi words"} |
-{"type":"faceoff","left":"look-bible name","right":"look-bible name","label":"बनाम or a 1-2 word clash label"} |
-{"type":"timeline","points":[{"year":"digits","label":"max 3 Hindi words"}] (2-4 points, in order)} |
-{"type":"prints","captions":["2-3 very short Hindi captions for the last pictures shown"]} |
-{"type":"doc","title":"heading of a historical letter / treaty / farman, in Hindi","lines":["2-4 short lines"],"highlight":"key words"}"}]`;
-// documentary kit (owner 2026-12-12): where each graphic fits
-const UI_GUIDE = 'Graphics ("ui"): "year" for a turning-point date; "portrait" the first time an important person enters; ' +
-  '"faceoff" when two rivals meet or clash; "timeline" when a few dated events follow each other; "prints" to recall ' +
-  'what we have seen so far before a turn; "doc" for a recorded letter/treaty/farman; "text" for one striking line. ';
-const UI_TYPES = ['text', 'doc', 'year', 'portrait', 'faceoff', 'timeline', 'prints'];
+// Owner 2026-12-28: the writer only writes. Pictures, costumes and faces are the director's job (director.js), so the text
+// of a scene carries no picture prompt, and there are no text cards, maps or graphics between the shots any more.
+const SCENE_SHAPE = `"scenes":[{"text":"Hindi narration in Devanagari for this beat, 2-4 short punchy sentences, 18-30 words, about things one can SEE (people doing something in a place)",
+"speaker":null or the exact name of a person of the look bible who says THIS WHOLE text himself (then the text is ONE spoken line of 4-10 words),
+"label":"" or a tiny on-screen label, ONLY for a place + year or the first appearance of a person, max 4 Hindi words, digits for years (e.g. एलोरा, सन 756)"}]`;
+const SPEAK = 'PEOPLE MUST TALK: in every chapter 1 or 2 scenes are spoken by a person in the scene ("speaker"), one natural line of 4-10 words said to someone in the heat of the moment. ' +
+  'An unnamed ordinary person (a mason, a soldier, a mother, a messenger: use one fixed Hindi name for each, e.g. "बूढ़ा शिल्पी") may say a line that only fits the situation and claims no fact. ' +
+  'A REAL named person may only say what a chronicle, inscription, letter or well-known legend records: then add "source":"which one, in English"; without a source he stays silent. ' +
+  'At most 5 different speakers in the whole film. The text of a spoken scene is ONLY the words he says, never his name, never a description. ';
+// the first good draft (2026-12-28) invented a sentence by a British historian and built a whole chapter on a legend told as fact
+const TRUE = 'HONESTY: never put an opinion or sentence in the mouth of a named historian, traveller or book unless you are certain it exists. A legend or popular theory without evidence gets at most 3 scenes in the whole film, ' +
+  'EVERY one of them says so in the sentence itself ("कहा जाता है", "लोककथा है", "इसका पक्का प्रमाण नहीं मिलता"), and no chapter may rest on it. No claims like "no engineer today could repeat this". Numbers and dates must agree with each other through the whole film. ' +
+  'Attacks and destruction are told neutrally, about that ruler and that order only, never about a community. ';
 
 function normScenes(d) {
-  const scenes = (d.scenes || []).map(s => {
-    let ui = s.ui && typeof s.ui === 'object' && s.ui.type ? s.ui : null;
-    if (ui && !UI_TYPES.includes(ui.type)) ui = null;
-    const v = String(s.visual || '').toLowerCase();
-    const visual = ui && v !== 'map' ? 'ui' : v.includes('map') && s.place ? 'map' : 'ink';
-    return {
-      text: String(s.text || s.narration || '').trim(), visual,
-      prompt: String(s.prompt || s.image_prompt || '').trim(),
-      place: visual === 'map' ? String(s.place) : null, ui: visual === 'ui' ? ui : null,
-    };
-  }).filter(s => s.text && (s.visual !== 'ink' || s.prompt));
+  const scenes = (d.scenes || []).map(x => {
+    const text = String(x.text || x.narration || '').trim(), n = text.split(/\s+/).length;
+    const speaker = x.speaker && !/^(null|none|narrator|कथावाचक)$/i.test(String(x.speaker).trim()) && n <= 13 ? String(x.speaker).trim() : null;
+    return { text, speaker, source: String(x.source || '').trim(), label: String(x.label || '').trim() };
+  }).filter(x => x.text);
   if (scenes.length < 3) throw new Error('too few scenes');
   return { ...d, scenes };
 }
 
 export async function outline(topic) {
   const minutes = Math.round(TARGET / 135);
-  const chapters = Math.max(7, Math.round(TARGET / 300));
+  const chapters = Math.max(5, Math.round(TARGET / 300));
   const { data } = await aiJson(
     `${NARRATOR}\n\nPlan a ${minutes}-minute Hindi documentary on: ${topic.topic}\nHook angle: ${topic.angle}\n` +
     `A cold open in the middle of the decisive moment, then ${chapters} chapters that build tension (the world before, ` +
@@ -59,50 +46,94 @@ export async function outline(topic) {
     `"characters":[{"name":"name as used in the Hindi narration","role":"who they were","look":"in ENGLISH, fixed look ` +
     `for every picture, based on period paintings/descriptions: age, face, beard/moustache, build, turban/crown/helmet, ` +
     `armour or robes and colours, one detail (e.g. 36-year-old Rajput king, strong build, thick curled moustache, ` +
-    `saffron turban with a pearl string, steel chainmail over a red angarkha)"}],` +
+    `saffron turban with a pearl string, steel chainmail over a red angarkha); only clothes that really existed in that century and region"}],` +
     `"cold_open":"the first 30 seconds","chapters":[{"name":"short Hindi chapter title","beats":["..."],` +
     `"key_facts":["specific documented fact with date/number"],"cliffhanger":"how it ends","mood":"music mood: suspense | war | epic | sad"}],"ending":"final image + last line idea"}`,
-    { check: d => { if (!d.chapters?.length || !d.characters?.length) throw new Error('no chapters'); return d; }, temperature: 0.8 },
+    { strong: true, timeoutMs: 160000, check: d => { if (!d.chapters?.length || !d.characters?.length) throw new Error('no chapters'); return d; }, temperature: 0.8 },
   );
   return data;
 }
 
-async function writeChapter(topic, plan, i, prevTail) {
-  const ch = i < 0 ? { name: 'Cold open', beats: [plan.cold_open], key_facts: [], cliffhanger: '', mood: 'suspense' } : plan.chapters[i];
-  const target = i < 0 ? 100 : Math.round(TARGET / plan.chapters.length);
-  const isLast = i === plan.chapters.length - 1;
-  const what = i < 0
-    ? 'the COLD OPEN: start inside the decisive moment with one vivid concrete detail; no question as the first line; ' +
-      'end on a line that makes leaving impossible' +
-      '. THE FIRST 30 SECONDS DECIDE EVERYTHING (our data: about half the viewers leave there): scene 1 is the most '+
-      'explosive concrete moment (an act or a spoken line), within two sentences we know who can lose what, and the '+
-      'question of the whole video is open by scene 3; no weather, no scenery, no introductions before that' + rulesFor('hook')
-    : `chapter "${ch.name}" (end it on: ${ch.cliffhanger || 'a turn that makes the listener stay'})`;
-  const ask = `${NARRATOR}\n\nVideo: ${topic.topic}. Era: ${plan.era}. Look bible + plan: ${JSON.stringify(plan)}\n` +
-    `Write ${what} in Hindi — about ${target} words, ${Math.max(3, Math.round(target / 26))} scenes. ` +
-    `Most scenes are "ink" pictures. Add a "map" scene where a place, march or border matters (at most 2 per chapter) ` +
-    `and 2-3 "ui" graphic scenes per chapter. ${UI_GUIDE}Vary the graphic types across chapters. ` +
-    `Picture prompts must name the historical figures exactly as in the look bible and match ${plan.era}. ` +
-    (prevTail ? `It continues right after: "${prevTail}". Flow on naturally, don't recap. ` : '') +
-    (isLast ? `This is the final chapter: land the ending (${plan.ending}), one line on why this gatha matters today, ` +
-      `then one short line asking viewers which forgotten gatha we should tell next. ` : '') +
-    `\nReturn JSON {${SCENE_SHAPE}}`;
-  const draft = await aiJson(ask, { check: normScenes });
-  const edited = await aiJson(
-    `${NARRATOR}\n\nYou are the documentary's script editor. Make this Hindi gripping when heard aloud: sharper hooks, ` +
-    `concrete sensory detail of the era, short lines at tense moments; cut filler, repeats and textbook tone; keep ` +
-    `every fact, scene order, visuals, places, ui objects and picture prompts (fix names to match the look bible). ` +
-    `No banned phrases.\nLOOK BIBLE: ${JSON.stringify(plan.characters)}\nDRAFT: ${JSON.stringify(draft.data)}\nReturn JSON {${SCENE_SHAPE}}`,
-    { check: normScenes, temperature: 0.7 },
-  );
-  const mood = ['suspense', 'war', 'epic', 'sad'].includes(ch.mood) ? ch.mood : 'epic';
-  return { name: ch.name, mood, scenes: edited.data.scenes, model: edited.model };
+// 2026-12-28: chapters written one by one in separate calls each started the story again ("सन 756…" seven times, the same
+// questions, the same praise). The whole film is now ONE piece of writing by a strong model, checked by code, then edited.
+const plainText = t => String(t).replace(/[^\u0900-\u097F0-9 ]/g, ' ').replace(/़/g, '').replace(/\s+/g, ' ').trim();
+const grams = t => { const w = plainText(t).split(' '), g = new Set(); for (let i = 0; i + 1 < w.length; i++) g.add(w[i] + ' ' + w[i + 1]); return g; };
+const alike = (a, b) => { const x = grams(a), y = grams(b); let n = 0; for (const g of x) if (y.has(g)) n++; return Math.min(x.size, y.size) < 5 ? 0 : n / Math.min(x.size, y.size); };
+
+export function faults(chapters, characters = []) {
+  const out = [], all = chapters.flatMap((c, ci) => c.scenes.map((s, si) => ({ s, ci, si, id: `${ci}.${si}` })));
+  const total = words(all.map(x => x.s.text).join(' '));
+  if (total < TARGET * 0.8) out.push(`only ${total} words, about ${TARGET} are needed: add new events and telling details, not adjectives`);
+  if (total > TARGET * 1.3) out.push(`${total} words, too long: about ${TARGET}`);
+  const names = characters.map(c => plainText(c.name));
+  for (const [k, x] of all.entries()) {
+    const t = x.s.text;
+    if (x.s.speaker) {
+      if (words(t) < 3 || plainText(t) === plainText(x.s.speaker)) out.push(`[${x.id}] spoken scene has no real line: "${t}"`);
+      const n = plainText(x.s.speaker);
+      if (names.some(a => a && (a.includes(n) || n.includes(a))) && !x.s.source) out.push(`[${x.id}] real person ${x.s.speaker} says words without a source: give the source or let the narrator tell it`);
+    }
+    if (/[A-Za-z]{3,}/.test(t)) out.push(`[${x.id}] Latin letters in the Hindi text`);
+    if (x.ci > 0 && x.si === 0 && /^\s*(साल|सन|वर्ष)\s*(था\s*)?[\d]/.test(t)) out.push(`[${x.id}] chapter starts the story again with a year: go straight on from the scene before`);
+    if (x.ci > 0 && /आज की (इस )?(महा)?गाथा/.test(t)) out.push(`[${x.id}] "आज की इस गाथा" belongs only in the cold open`);
+    if (x.ci < chapters.length - 1 && /अगली (बार|गाथा)|अगली कौन|कमेंट|लिखकर बताएँ|लिखकर बताएं/.test(t)) out.push(`[${x.id}] the closing question to viewers belongs only at the very end`);
+    for (let j = 0; j < k; j++) if (alike(t, all[j].s.text) >= 0.45) { out.push(`[${x.id}] says the same as [${all[j].id}]: replace it with something new`); break; }
+    const hits = bannedHits(t); if (hits.length) out.push(`[${x.id}] banned phrase: ${hits.join(', ')}`);
+  }
+  // the same stock words again and again
+  for (const [w, max] of [['गूँज', 4], ['पसीन', 3], ['धूल', 5], ['पूर्वज', 2], ['सीना', 2], ['सीने', 2], ['तपस्या', 1], ['प्रमाण', 2], ['अडिग', 1], ['अद्भुत', 2], ['विशाल', 5]]) {
+    const n = all.filter(x => plainText(x.s.text).includes(plainText(w))).length; if (n > max) out.push(`"${w}…" is used in ${n} scenes, at most ${max}`); }
+  const q = all.filter(x => x.ci > 0 && !x.s.speaker && /\?/.test(x.s.text)).length; if (q > 4) out.push(`${q} rhetorical questions after the opening, at most 3`);
+  if (new Set(all.map(x => x.s.speaker).filter(Boolean)).size > 6) out.push('more than 6 different speakers: at most 5');
+  if (all.filter(x => x.s.speaker).length < Math.min(4, chapters.length - 1)) out.push('too few spoken lines: people of the story must talk');
+  return out;
+}
+
+const normFilm = n => d => {
+  if (!Array.isArray(d.chapters) || d.chapters.length < n) throw new Error('too few chapters');
+  return d.chapters.map(c => ({ name: String(c.name || '').trim(), mood: ['suspense', 'war', 'epic', 'sad'].includes(c.mood) ? c.mood : 'epic', scenes: normScenes(c).scenes }));
+};
+const FILM_SHAPE = `{"chapters":[{"name":"short Hindi chapter title (the first one is the cold open)","mood":"suspense | war | epic | sad",${SCENE_SHAPE}}]}`;
+
+async function writeFilm(topic, plan) {
+  const n = plan.chapters.length, need = normFilm(Math.max(3, n));
+  const ask = `${NARRATOR}\n\nVideo: ${topic.topic}\nEra: ${plan.era}\nPlan: ${JSON.stringify(plan)}\n\n` +
+    `Write the COMPLETE narration of this film in Hindi, from the first word to the last, as ONE continuous story: first the cold open, then the ${n} chapters. ` +
+    `About ${TARGET} words in all, about ${Math.round(TARGET / 24)} scenes.\n` +
+    `COLD OPEN (about 100 words): THE FIRST 30 SECONDS DECIDE EVERYTHING: scene 1 is the most explosive concrete moment, within two sentences we know who can lose what, by scene 3 the question of the whole video is open; ` +
+    `the year, the mystery and the promise lines belong ONLY here.` + rulesFor('hook') + '\n' +
+    `CHAPTERS: each one starts exactly where the one before stopped and moves the story FORWARD: a new event, a new problem, a new method, a new person. Never start the story again, never sum up, never say one thing twice in other words. ` +
+    `Every scene answers "and then what happened?" or "but how did they do it?" with something concrete: a tool, a number, a trick, a decision, a danger, a mistake, a price paid. Praise without a fact is filler and forbidden. ` +
+    `A listener who knows nothing must understand everything: explain in plain spoken Hindi how and why, with a comparison from daily life where it helps.\n` +
+    `Write for the eye: every scene is something a camera can film in ${plan.era}. ${SPEAK}\n${TRUE}\n` +
+    `ENDING: ${plan.ending}; pay off the cold open, one line why this gatha matters today, one short last line asking which forgotten gatha to tell next.\n` +
+    `Grammar must be perfect natural Hindi, correct gender and tense, every sentence complete.\nReturn JSON ${FILM_SHAPE}`;
+  const o = { strong: true, timeoutMs: 280000 };
+  let { data, model } = await aiJson(ask, { ...o, check: need, temperature: 0.9 });
+  for (let pass = 0; pass < 2; pass++) {
+    const f = faults(data, plan.characters);
+    log(`film draft ${pass + 1} by ${model}: ${words(data.flatMap(c => c.scenes.map(s => s.text)).join(' '))} words, ${data.flatMap(c => c.scenes).filter(s => s.speaker).length} spoken, ${f.length} faults`);
+    if (pass && !f.length) break;
+    const e = await aiJson(`${NARRATOR}\n\nYou are the toughest script editor of Hindi documentaries. Read the whole film script below as a viewer who may leave at any second. ` +
+      `Rewrite every weak scene: vague praise, filler, repeats, textbook tone, anything unclear to someone who knows nothing about it, any clumsy or wrong Hindi. Keep what is strong word for word, keep the facts and the order.\n` +
+      `${SPEAK}\n${TRUE}\nThese faults were found by a checker and must all be gone:\n- ${f.join('\n- ') || 'none'}\n` +
+      `Length about ${TARGET} words.\nPLAN: ${JSON.stringify({ era: plan.era, characters: plan.characters.map(c => c.name) })}\nSCRIPT: ${JSON.stringify({ chapters: data })}\nReturn the COMPLETE script as JSON ${FILM_SHAPE}`,
+      { ...o, check: need, temperature: 0.6 }).catch(e => { if (pass) return null; throw e; });
+    if (!e) break;
+    if (faults(e.data, plan.characters).length <= f.length) ({ data, model } = e);
+  }
+  // what is still wrong goes out rather than on air
+  data.forEach((c, ci) => { c.scenes = c.scenes.filter((s, si) => !(s.speaker && (words(s.text) < 3 || plainText(s.text) === plainText(s.speaker)))); c.model = model; });
+  const left = faults(data, plan.characters);
+  for (const x of left.map(t => t.match(/^\[(\d+)\.(\d+)\] says the same/)).filter(Boolean).reverse()) if (data[x[1]].scenes.length > 3) data[x[1]].scenes.splice(x[2], 1);
+  log('film script ready, faults left:', faults(data, plan.characters).join(' | ').slice(0, 400) || 'none');
+  return data;
 }
 
 // Fact-check (2026-11-13): Google Search grounding is not free on our key (quota 0) and one Groq browser_search call
 // costs ~31k tokens against an 8k tokens/minute limit, so a per-chapter check 429s. Instead: Gemini (plain) pulls the
 // checkable claims (names, dates, numbers, places) out of the whole script → Groq gpt-oss + browser_search checks
-// them in batches of ~25 with a 4-minute pause → only the wrong lines are rewritten. If Groq fails, Gemini reviews
+// them in batches of ~10 (25 broke: 'reduce the length', 2026-12-28) with a 4-minute pause → only the wrong lines are rewritten. If Groq fails, Gemini reviews
 // the claims from its own knowledge (weaker, but never skipped silently).
 const sleep = ms => new Promise(x => setTimeout(x, ms));
 
@@ -123,8 +154,8 @@ const CHECK_ASK = (claims, web) => `${web ? 'Use web search to verify' : 'From y
 
 async function checkClaims(claims) {
   const out = []; let model = null;
-  for (let k = 0; k < claims.length; k += 25) {
-    const batch = claims.slice(k, k + 25);
+  for (let k = 0; k < claims.length; k += 10) {
+    const batch = claims.slice(k, k + 10);
     let done = false;
     for (const m of ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']) {
       for (let attempt = 0; attempt < 2 && !done; attempt++) {
@@ -147,7 +178,7 @@ async function checkClaims(claims) {
       const r = await aiJson(CHECK_ASK(batch, false), { check: d => { if (!Array.isArray(d.wrong)) throw new Error('no list'); return d; }, temperature: 0.2 }).catch(() => null);
       if (r) { out.push(...r.data.wrong); model = model || `${r.model} (no web)`; }
     }
-    if (k + 25 < claims.length) await sleep(240000);   // 8k tokens/minute vs ~31k per search call
+    if (k + 10 < claims.length) await sleep(240000);   // 8k tokens/minute vs ~31k per search call
   }
   return { model, wrong: out };
 }
@@ -161,79 +192,31 @@ async function factCheck(chapters) {
 
 // cacheFile: outline + finished chapters are saved as they're made, so a restart continues instead of starting over
 export async function writeLongScript(topic, cacheFile, ctx = {}) {
-  TARGET = Number(ctx.words || env.TARGET_WORDS || 3000);
+  TARGET = Number(ctx.words || env.FILM_WORDS || 1700);
   const cache = (() => { try { return JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch { return {}; } })();
   const keep = () => cacheFile && fs.writeFileSync(cacheFile, JSON.stringify(cache));
   log('look bible + outline…');
   const plan = cache.plan || (cache.plan = await outline(topic));
   keep();
-  const chapters = cache.chapters || (cache.chapters = []);
-  let tail = chapters.at(-1)?.scenes.at(-1).text || '';
-  for (let i = chapters.length - 1; i < plan.chapters.length; i++) {
-    const c = await writeChapter(topic, plan, i, tail);
-    chapters.push(c); keep();
-    tail = c.scenes.at(-1).text;
-    log(`chapter ${i + 1}/${plan.chapters.length}: ${c.name} (${words(c.scenes.map(s => s.text).join(' '))} words, ` +
-      `${c.scenes.filter(s => s.visual === 'map').length} map, ${c.scenes.filter(s => s.visual === 'ui').length} ui, ${c.model})`);
-  }
-  // too short? add real scenes to the thinnest chapters
-  for (let pass = 0; pass < 5; pass++) {
-    const total = words(chapters.flatMap(c => c.scenes.map(s => s.text)).join(' '));
-    if (total >= TARGET * 0.9) break;
-    const ci = chapters.map((c, k) => [k, words(c.scenes.map(s => s.text).join(' '))]).filter(([k]) => k > 0)
-      .sort((a, b) => a[1] - b[1])[0][0];
-    const c = chapters[ci];
-    log(`script ${total} words < ${Math.round(TARGET * 0.9)} → adding scenes to "${c.name}"`);
-    const need = Math.min(6, Math.max(3, Math.round((TARGET - total) / 26 / 2)));
-    const r = await aiJson(`${NARRATOR}\n\nVideo: ${topic.topic}. Era: ${plan.era}. Look bible: ${JSON.stringify(plan.characters)}\n` +
-      `This chapter is too thin:\n${JSON.stringify(c.scenes.map(s => s.text))}\nWrite ${need} NEW Hindi scenes ` +
-      `(22-30 words each) with more documented detail — what people did, the place, the stakes, a telling fact — that ` +
-      `fit after one of these lines. Don't repeat anything. ` +
-      `Return JSON {"after_scene": index of the existing scene they follow (0-based), ${SCENE_SHAPE}}`,
-      { check: normScenes, temperature: 0.7 }).catch(() => null);
-    if (!r) break;
-    const at = Math.min(c.scenes.length - 1, Math.max(0, Number(r.data.after_scene ?? c.scenes.length - 1)));
-    c.scenes.splice(at + 1, 0, ...r.data.scenes);
-  }
+  const chapters = cache.chapters || (cache.chapters = await writeFilm(topic, plan));
   keep();
-
-  // banned phrases: rewrite only the offending scenes
-  for (const c of chapters) {
-    for (const s of c.scenes) {
-      const hits = bannedHits(s.text);
-      if (!hits.length) continue;
-      const r = await aiJson(`Rewrite this Hindi narration line without the phrases ${hits.join(', ')}, same voice and facts. ` +
-        `Line: "${s.text}"\nReturn JSON {"text":"..."}`, { check: d => { if (!d.text) throw new Error('empty'); return d; } }).catch(() => null);
-      if (r) s.text = r.data.text;
-    }
-  }
-
-  // repeated rhetorical-question openers / stock images: keep the first 3, rewrite the rest as statements
-  const qs = chapters.slice(1).flatMap(c => c.scenes).filter(x => /\bक्या\b[^।?]*\?/.test(x.text) || /\?$/.test(x.text.trim()));
-  for (const x of qs.slice(3)) {
-    const r = await aiJson(`${NARRATOR}\nRewrite this Hindi narration line as a strong statement (no question), same ` +
-      `facts and voice: "${x.text}"\nReturn JSON {"text":"..."}`, { check: d => { if (!d.text) throw new Error('empty'); return d; } }).catch(() => null);
-    if (r) x.text = r.data.text;
-  }
   // fact-check, then put each correction back into the narrator's own voice
   if (!cache.factChecked) {
     log('fact-check…');
-    const fc = await factCheck(chapters);
-    const clean = t => String(t).replace(/【[^】]*】/g, '').replace(/\s{2,}/g, ' ').trim();
-    for (const f of fc.fixes) {
-      const [ci, si] = String(f.id).split('.').map(Number);
-      const sc = chapters[ci]?.scenes[si];
-      if (!sc || !f.text) continue;
-      try {
-        const r = await aiJson(`${NARRATOR}\nThis Hindi narration line has a factual error.\nLine: "${sc.text}"\n` +
-          `Correct fact: ${clean(f.why)} ${clean(f.text)}\nRewrite the line as natural spoken Hindi narration with the ` +
-          `correct fact (or drop the doubtful claim). No sources, no brackets. Return JSON {"text":"..."}`,
-          { check: d => { if (!d.text) throw new Error('empty'); return d; }, temperature: 0.5 });
-        sc.text = clean(r.data.text); sc.factFixed = clean(f.why);
-      } catch { /* keep the original line rather than a footnote-style fix */ }
+    const fc = cache.fc || (cache.fc = await factCheck(chapters)); keep();
+    const clean = t => String(t || '').replace(/【[^】]*】/g, '').replace(/\s{2,}/g, ' ').trim();
+    const at = id => { const [ci, si] = String(id).split('.').map(Number); return chapters[ci]?.scenes[si]; };
+    const fixes = fc.fixes.filter(f => at(f.id) && f.text && !at(f.id).speaker);
+    if (fixes.length) {   // all in one call by a strong writer who sees the neighbours (a small model broke the Hindi, 2026-12-28)
+      const { data } = await aiJson(`${NARRATOR}\n\nFull narration:\n${chapters.flatMap((c, ci) => c.scenes.map((x, si) => `[${ci}.${si}] ${x.text}`)).join('\n')}\n\n` +
+        `A fact checker says these scenes are wrong or doubtful:\n${fixes.map(f => `[${f.id}] ${clean(f.why)} Correct: ${clean(f.text)}`).join('\n')}\n\n` +
+        `Rewrite ONLY these scenes with the correct fact (or without the doubtful claim), same length and voice, perfect spoken Hindi (a legend may stay if the line itself clearly says it is one) that flows from the scene before; no sources, no brackets. ` +
+        `If the checker is plainly mistaken about well documented history, return the scene unchanged. Return JSON {"scenes":[{"id":"0.0","text":"..."}]}`,
+        { strong: true, timeoutMs: 200000, temperature: 0.4, check: d => { if (!Array.isArray(d.scenes)) throw new Error('no scenes'); return d; } });
+      for (const x of data.scenes) { const sc = at(x.id); if (sc && x.text && !/[A-Za-z]{3,}/.test(x.text) && fixes.some(f => f.id === String(x.id))) { sc.text = clean(x.text); sc.factFixed = true; } }
     }
-    cache.factChecked = { model: fc.model, fixes: fc.fixes.length }; keep();
-    log('fact-check by', fc.model, 'fixes', fc.fixes.length);
+    cache.factChecked = { model: fc.model, fixes: fixes.length }; keep();
+    log('fact-check by', fc.model, 'fixes', fixes.length);
   }
 
   const all = chapters.flatMap(c => c.scenes.map(s => s.text)).join(' ');
@@ -242,13 +225,13 @@ export async function writeLongScript(topic, cacheFile, ctx = {}) {
     `(it must stay our own wording; never a competitor's title). Look bible: ${JSON.stringify(plan.characters)}\n` +
     `Script: ${all.slice(0, 7000)}\n` + rulesFor('title') +
     `Return JSON {"title":"max 80 chars, Hindi in Devanagari, honest curiosity hook about what really happened, at most ` +
-    `one emoji","thumb_text":"2-4 big Hindi words for the thumbnail, different from the title","thumb_prompt":"in ENGLISH: ` +
-    `thumbnail picture: the most dramatic moment, ONE named figure (with the look bible look) large on the RIGHT half, ` +
-    `face and emotion clear, epic light, the LEFT 40% simple and darker for big text, no text, no gore",` +
+    `one emoji","thumb_text":"one huge line for the thumbnail in TWO parts split by |, max 22 characters together, best as a question people type: ` +
+    `e.g. लाल किला | कैसे बना?  or  पानीपत | क्यों हारे?","thumb_hero":"name of the ONE person of the look bible whose face sells this video",` +
+    `"thumb_subject":"in ENGLISH: the thing the video is about seen behind that face (building, army, ship, city...) in its most dramatic state, 25 words",` +
     `"description":"2 short paragraphs in Hindi about the video without spoiling the ending, then one line inviting ` +
     `viewers to comment which gatha we should tell next","tags":["12-15 tags, Hindi and English (e.g. इतिहास, ` +
     `history in hindi, indian history, the main names and places)"]}`,
-    { check: d => { if (!d.title || !d.description) throw new Error('no package'); return d; } },
+    { strong: true, check: d => { if (!d.title || !d.description) throw new Error('no package'); return d; } },
   );
   await verifyPack(pack, all);
   pack.category = 'history';
@@ -261,10 +244,10 @@ export async function verifyPack(pack, script) {
     `Script of a Hindi history video:\n${script.slice(0, 9000)}\n\nProposed YouTube title: "${pack.title}"\nThumbnail text: "${pack.thumb_text}"\n` +
     `Check every claim in the title and thumbnail text against the script and real history. Curiosity is fine, ` +
     `invented or exaggerated events are not. Return JSON {"title_ok":true/false,"thumb_ok":true/false,` +
-    `"title":"the same title if ok, else an honest curiosity title in Hindi (Devanagari) max 80 chars","thumb_text":"same if ok, else 2-4 honest Hindi words","why":"short"}`,
+    `"title":"the same title if ok, else an honest curiosity title in Hindi (Devanagari) max 80 chars","thumb_text":"same if ok, else an honest line in two parts split by |, max 22 characters","why":"short"}`,
     { check: d => { if (!d.title) throw new Error('no verdict'); return d; }, temperature: 0.3 },
   );
   if (!data.title_ok) { log('title fixed:', pack.title, '→', data.title, `(${data.why})`); pack.title = data.title; }
-  if (!data.thumb_ok && data.thumb_text) { log('thumb text fixed:', pack.thumb_text, '→', data.thumb_text); pack.thumb_text = data.thumb_text; }
+  if (!data.thumb_ok && data.thumb_text && data.thumb_text.length <= 26) { log('thumb text fixed:', pack.thumb_text, '→', data.thumb_text); pack.thumb_text = data.thumb_text; }
   return pack;
 }

@@ -5,9 +5,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, aiJson, log } from './lib.js';
 import { topRecent, channelSubs, topComments } from './yt.js';
+import { searched } from './viral.js';
 
 // Formats rotate (least recently used first) so the channel covers all kinds of gathas.
 export const FORMATS = [
+  // owner's reference 2026-12-28: "लाल किला कैसे बना?" (22 lakh views): every second video is of this kind (nextFormat)
+  { id: 'built', name: 'HOW a great Indian monument, fort, temple, city or wonder WAS BUILT: the order, the people, the engineering, the cost, the secrets ("X कैसे बना?")',
+    queries: ['कैसे बना किला इतिहास', 'मंदिर कैसे बना रहस्य', 'how was it built india hindi history'] },
   { id: 'warrior', name: 'The life saga of a great Indian warrior king or queen (rise, defining battles, legacy)',
     queries: ['महान योद्धा की कहानी', 'veer yodha history hindi', 'राजपूत इतिहास'] },
   { id: 'battle', name: 'One decisive battle or siege of Indian history told minute by minute (causes, armies, the turn, aftermath)',
@@ -36,7 +40,8 @@ export function nextFormat() {
   const used = readJson('topics.json', []);
   const last = Object.fromEntries(FORMATS.map(f => [f.id, -1]));
   used.forEach((u, i) => { if (u.format in last) last[u.format] = i; });
-  return FORMATS.slice().sort((a, b) => last[a.id] - last[b.id])[0];
+  if (used.length && used.at(-1).format !== 'built') return FORMATS[0];
+  return FORMATS.slice(1).sort((a, b) => last[a.id] - last[b.id])[0];
 }
 
 // History is evergreen: look at the last 12 months, rank by views/day × how far a video beat its channel's size.
@@ -57,7 +62,8 @@ export async function researchTrends(format = nextFormat()) {
   const requests = await viewerRequests(list);
   fs.writeFileSync(path.join(STATE, 'trends.json'), JSON.stringify({ at: new Date().toISOString(), format: format.id, list, requests }, null, 2));
   log('top history videos', list.length, 'best', list[0]?.perDay, '/day, outlier', list[0]?.outlier, '| viewer requests', requests.length);
-  return Object.assign(list, { requests });
+  const typedNow = await searched(format.id).catch(() => []);
+  return Object.assign(list, { requests, typed: typedNow });
 }
 
 // "make a video on X" comments under the top videos and our own uploads (needs YT_API_KEY, else none)
@@ -80,8 +86,8 @@ export async function pickTopic(trending, format = nextFormat(), audience = null
   const used = readJson('topics.json', []);
   const learn = readJson('learnings.json', {});
   const lines = [
-    `You plan videos for "Forgotten Gathas", a Hindi history documentary channel (15-20 min, realistic cinematic ` +
-    `visuals, Indian Hindi-speaking audience).`,
+    `You plan videos for "Forgotten Gathas", a Hindi history documentary channel (about 10 min, every shot a realistic ` +
+    `moving film picture, Indian Hindi-speaking audience).`,
     `This video's FORMAT: ${format.name} (format id "${format.id}").`,
     `OWNER RULE: pick the SUBJECT of one of the best-performing competitor videos below (history is shared, so the ` +
     `same king/battle/event is fine) and plan a deeper, better-told video on it. Our TITLE must be completely our own ` +
@@ -90,6 +96,8 @@ export async function pickTopic(trending, format = nextFormat(), audience = null
     `SUBJECT pulled viewers, not the channel's fame):`,
     ...trending.map(v => `- ${v.title} | ${v.perDay} | ${v.outlier ?? '?'}x`),
   ];
+  if (trending.typed?.length) lines.push('', 'What people in India REALLY TYPE into YouTube and Google right now (most typed first; a subject + question from here is worth most, ' +
+    'and our title should answer such a question in its own words):', ...trending.typed.map(x => `- ${x.q}`));
   if (trending.requests?.length) {
     lines.push('', 'What viewers ask for in comments (likes; "OUR" = our own channel, weigh these most):',
       ...trending.requests.map(r => `- ${r.own ? 'OUR ' : ''}(${r.likes}) ${r.text}`));
@@ -103,7 +111,7 @@ export async function pickTopic(trending, format = nextFormat(), audience = null
   lines.push('',
     `What worked / didn't on OUR channel so far: ${JSON.stringify(learn.summary || 'no data yet')}`,
     `Subjects we already made (never repeat): ${used.map(u => u.topic).join('; ') || 'none'}`, '',
-    `Propose 5 subjects for THIS FORMAT ranked by expected views, each taken from the demand above. RULES: well-` +
+    `Propose 5 subjects for THIS FORMAT ranked by expected views, each taken from the demand above. It must be FILMABLE: people doing things in places. RULES: well-` +
     `documented history with real sources (inscriptions, chronicles, historians), not mainly a folk legend; never ` +
     `framed around a caste, religion or community identity ("X समाज के नायक", "हिंदू बनाम मुस्लिम"); present every ` +
     `figure as an Indian historical figure; no communal or political angle; disputed religious sites are allowed but only told neutrally (documented history, no verdict, no blame).`,

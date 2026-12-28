@@ -1,0 +1,197 @@
+// The director (owner 2026-12-28: "characters, clothes and scenes don't match the script, faces change"). The old writer
+// invented every picture on its own, one line at a time, so people, dress and places changed all the time. Now one agent
+// reads the WHOLE script first and fixes, once for the video:
+//   bible = { era, place, world, light, dress:{rank: clothes}, never:[…], cast:[{id,name,…}], places:[{id,look}] }
+// and then every shot only says WHO does WHAT, WHERE. The picture prompt is put together by code from the bible, so the
+// same person, dress and place read exactly the same in every shot. eye.js checks each finished picture against it.
+import fs from 'node:fs';
+import path from 'node:path';
+import { aiJson, log, fluxRaw } from './lib.js';
+import { checkShot, checkPortrait, sameFaces, note } from './eye.js';
+
+const s = x => String(x ?? '').replace(/\s+/g, ' ').trim().replace(/[.;,]+$/, '');
+
+// Look tested 2026-12-28 on FLUX.2 klein: this reads as a real film frame; "epic, dramatic, rich colour grade" read as AI.
+export const FILM = 'Unretouched 35mm motion picture still from a big-budget historical drama shot on location in India, Kodak Vision3 film, ' +
+  'natural available light, candid and unposed: nobody looks at the camera, everyone is busy in the middle of an action, soft muted earthy colours, low saturation, gentle contrast, real skin with pores and sweat, slightly imperfect framing, ' +
+  'everything lifelike and tangible. One single full-frame picture, no writing anywhere.';
+// Owner 2026-12-28: "डिज्नी स्टाइल वाला लगा दो, जैसे फैसिनेटिंग सीक्रेट्स" and then "हर जगह वैसा ही मत लगा देना, दोनों को मिक्स करो":
+//   the people of the story = premium 3D animated film; today (host), land, building, objects = real film. One person never changes look.
+export const FILM3D = 'High-end 3D animated feature film still, stylized realistic characters with expressive glossy eyes and individual faces, soft skin with subsurface scattering, finely groomed hair strands, ' +
+  'richly detailed woven cloth, physically based materials, tactile stone and dust, cinematic lighting with warm key light and cool rim light, volumetric sun rays, shallow depth of field, global illumination, candid moment in the middle of an action. ' +
+  'Everyone has exactly two arms. One single full-frame picture, no writing anywhere.';
+export const is3d = shot => !shot.host && shot.size !== 'very wide' && !!((shot.who || []).length || s(shot.others));
+const styleOf = shot => is3d(shot) ? FILM3D : FILM;
+// our own host between the scenes (owner's reference has one): never a real person, the same man in every video
+export const HOST = { id: 'host', name: 'the historian', sex: 'man', age: 62, rank: 'historian', face: 'long lean Indian face, high forehead, kind deep-set eyes, wheatish skin, thin straight nose',
+  hair: 'neat white hair combed back, short white beard', dress: 'cream khadi kurta under a dark brown woollen Nehru waistcoat' };
+export const HOST_PLACE = "an old Indian haveli library at night: carved dark teak shelves full of cloth-bound manuscripts, a brass table lamp, a bronze astrolabe, a wide old desk";
+export const HOST_WORLD = { era: 'India, present day', place: 'Rajasthan, India', dress: { historian: HOST.dress }, never: ['laptop', 'phone', 'microphone'], note: 'It is TODAY: electric lamps, books and watches are fine' };
+
+export async function makeBible(topic, script) {
+  const text = script.chapters.map((c, i) => `## ${i} ${c.name}\n${c.scenes.map(x => x.text).join('\n')}`).join('\n').slice(0, 24000);
+  const speakers = [...new Set(script.chapters.flatMap(c => c.scenes.map(x => x.speaker).filter(Boolean)))].slice(0, 7);
+  const { data, model } = await aiJson(
+    `You are production designer, costume designer and casting director of a realistic film about this history script (Hindi):\n${text}\n\n` +
+    `Fix the world of the film, in ENGLISH, precise and visual, true to archaeology, sculpture and paintings of exactly that century and region:\n` +
+    `Return JSON {"era":"exact years + kingdom","place":"region, state, country","world":"land, vegetation, stone, houses, streets in 25 words",` +
+    `"dress":{"king":"…","queen":"…","noble man":"…","noble woman":"…","soldier":"…","officer":"…","priest":"…","craftsman":"…","male labourer":"…","female labourer":"…","villager man":"…","villager woman":"…"} ` +
+    `(leave out ranks that never appear, add ranks the script needs, e.g. "British officer", "sailor", "1971 Indian Army soldier"; each: cloth, colour, how it is worn, head, hair, jewellery, weapon, 20-30 words; stitched clothes, turbans, chainmail only if that century and region had them; women always decently covered: chest and hips wrapped in cloth; an ancient or medieval Hindu king wears a tall ornate gold kirita-mukuta crown as on temple sculptures: a high rounded tower of gold densely covered with carved floral relief and gems, and a narrow unstitched shoulder cloth),` +
+    `"never":["12-18 things a painter could wrongly add that did not exist there then, e.g. cranes, cars, wires, glasses, steel helmets, printed cloth, domes"],` +
+    `"cast":[{"id":"short latin id","name":"exactly as written in the Hindi script, in DEVANAGARI","also":["other Devanagari words the script uses for the same person"],"sex":"man" or "woman","age":45,"rank":"one of the dress ranks","face":"face shape, nose, eyes, skin tone, one mark: 15 words","hair":"hair and beard: 10 words","dress":"this person's own fixed clothes: colours, jewellery, 20 words"}] ` +
+    `(every person the script follows, 2 to 8${speakers.length ? `; these people SPEAK and must be in the cast under exactly these names: ${speakers.join(', ')}` : ''}; make them clearly DIFFERENT from each other: age, face shape, nose, beard or none, build, skin tone),` +
+    `"places":[{"id":"short latin id","look":"one recurring place, 25 words, always the same"}] (3 to 8; say what walls and ground are really made of and how they were made, e.g. a rock-cut place = sheer natural cliff of smooth dark basalt like the inside of a quarry canyon; describe only what IS there, never what is not),` +
+    `"geo":{"name":"English name of the ONE main real place of the story as on a map today, e.g. Ellora Caves, Maharashtra","label":"its Hindi name, 1-2 words","lat":20.02,"lon":75.18}}`,
+    { check: d => {
+      if (!d.era || !d.dress || !Array.isArray(d.cast) || !Array.isArray(d.places)) throw new Error('no bible');
+      d.never = (d.never || []).map(s).filter(Boolean).slice(0, 20);
+      d.cast = d.cast.filter(c => c.id && c.name && /^(man|woman|boy|girl)$/.test(c.sex)).slice(0, 8);
+      const lost = speakers.filter(n => !castByName(d, n)); if (lost.length) throw new Error('no cast for ' + lost.join(', '));
+      return d; }, temperature: 0.4 });
+  log(`director: bible by ${model}: ${data.cast.map(c => `${c.id}(${c.sex} ${c.age} ${c.rank})`).join(', ')} | places ${data.places.map(p => p.id).join(', ')}`);
+  return data;
+}
+
+// every spoken scene becomes 1-3 shots; a shot shows exactly what its words say
+// the person a script name means (राजा कृष्ण प्रथम = कृष्ण प्रथम)
+const plain = x => String(x || '').replace(/[़\s().,\-]/g, '');
+// exact name first, then the longest partly matching one ("महिला मज़दूर" must not become "मज़दूर", found 2026-12-28)
+export const castByName = (bible, name) => {
+  const n = plain(name); if (!n) return null; let best = null;
+  for (const c of bible.cast) for (const p of [c.name, ...(c.also || [])].map(plain)) {
+    const v = !p ? 0 : p === n ? 1e6 : p.includes(n) || n.includes(p) ? Math.min(p.length, n.length) : 0;
+    if (v > (best?.v || 0)) best = { v, c };
+  }
+  return best?.c || null;
+};
+
+// only graphics that exist, with sane values
+export function graphicOf(g) {
+  const q = g?.q || {};
+  if (g?.page === 'build') return { page: 'build', q: { dir: q.dir === 'up' ? 'up' : 'down' } };
+  const n = Math.round(Number(String(q.n).replace(/[^\d.]/g, '')));
+  return g?.page === 'many' && n >= 200 && n <= 30000 && ['truck', 'man', 'elephant'].includes(q.thing) && /^[\u0900-\u097F ]{2,14}$/.test(q.word || '') ? { page: 'many', q: { n, thing: q.thing, word: q.word } } : null;
+}
+export async function makeShots(bible, chapter, ci, prev = '') {
+  const cast = bible.cast.map(c => `${c.id} = ${c.name} (${c.sex}, ${c.age}, ${c.rank})`).join('; ');
+  const { data, model } = await aiJson(
+    `You are the director of a realistic history film. Era: ${bible.era}, ${bible.place}. Cast ids: ${cast}. Place ids: ${bible.places.map(p => `${p.id} = ${p.look}`).join('; ')}. Ranks: ${Object.keys(bible.dress).join(', ')}.\n` +
+    `Narration of chapter ${ci} "${chapter.name}" (Hindi), scene by scene:\n${chapter.scenes.map((x, i) => `[${i}] ${x.text}`).join('\n')}\n` +
+    (prev ? `The film just showed: ${prev}. Don't repeat it.\n` : '') +
+    `Break every scene into shots of 4-6 seconds (about 10-15 Hindi words each): 1 shot for a short scene, 2 for a normal one, 3 for a long one. ` +
+    `RULES: the picture shows exactly what the words of that moment say, a thing one can film, never a symbol. `+
+    `Describe the body: which hand holds what, bent, kneeling, climbing, seen from behind or the side; people work at different things, never in a row, never posing, never holding up a drawing. Something MOVES in every shot. Never the same framing twice in a row: ` +
+    `mix very wide, wide, medium, close-up of a face, close-up of hands or an object. Name people only by cast id; everybody else goes into "others" with rank and number. ` +
+    `If the scene talks about today or how we know this, use "host": true (our historian at his desk) at most once per chapter. ` +
+    `EXPLAINING GRAPHICS (drawn by code, few and only where they explain better than a scene): when the words name a striking countable number of trucks, soldiers, labourers, people or elephants (200 to 30000), the LAST shot of that scene gets "graphic":{"page":"many","q":{"n":20000,"thing":"truck|man|elephant","word":"the Hindi noun, one word, Devanagari"}}; ` +
+    `when the words explain that a temple was cut out of the rock from the top down (dir down) or raised stone by stone (dir up), "graphic":{"page":"build","q":{"dir":"down|up"}}. Still describe a normal shot in "doing" as reserve. ` +
+    `Return JSON {"scenes":[{"i":0,"shots":[{"who":["cast id"],"others":"e.g. about thirty male labourers and ten female labourers, or empty","doing":"what they do, one clear action, 15-25 words, English","place":"place id or a short description","light":"time of day and weather","size":"very wide|wide|medium|close face|close detail","moves":"how the PEOPLE and things move and live in these 5 seconds (walk, lift, turn the head, breathe, cloth in the wind, dust), 12-16 words, never a camera move","host":false,"sound":"3-6 words of natural sound"}]}]}`,
+    { check: d => {
+      if (!Array.isArray(d.scenes)) throw new Error('no shots');
+      const by = Object.fromEntries(d.scenes.map(x => [Number(x.i), (x.shots || []).filter(h => h.doing || h.host)]));
+      if (chapter.scenes.some((_, i) => !by[i]?.length)) throw new Error('no shots for a scene');
+      const ids = new Set(bible.cast.map(c => c.id));
+      return chapter.scenes.map((x, i) => {
+        const list = by[i].slice(0, 3).map(h => ({ ...h, who: (h.who || []).filter(w => ids.has(w)).slice(0, 3), graphic: graphicOf(h.graphic) })), who = x.speaker && castByName(bible, x.speaker);
+        // a name on screen needs its person ALONE in the picture (2026-12-28: "राजा कृष्ण प्रथम" stood above his officer's head)
+        const named = x.label && !x.speaker && castByName(bible, x.label);
+        if (named) list[0] = { ...list[0], who: [named.id], others: '', host: false, graphic: null, size: list[0].size === 'close face' ? 'close face' : 'medium' };
+        // a spoken line = one shot of exactly that person talking
+        return who ? [{ ...list[0], who: [who.id], others: '', host: false, size: 'medium', line: true, moves: 'He or she speaks with feeling, small natural gestures, slow push-in' }] : list;
+      });
+    }, temperature: 0.6 });
+  log(`director: chapter ${ci} "${chapter.name}" ${data.flat().length} shots (${model})`);
+  return data;
+}
+
+const castOf = (bible, shot) => (shot.who || []).map(id => bible.cast.find(c => c.id === id)).filter(Boolean);
+const SIZE = { 'very wide': 'Very wide establishing shot, people small in a huge place.', wide: 'Wide shot, whole bodies visible.', medium: 'Medium shot, from the waist up.',
+  'close face': 'Close-up of the face, shallow depth of field.', 'close detail': 'Close-up of the hands and the object, face out of frame.' };
+
+export function wantsOf(bible, shot) {
+  const who = castOf(bible, shot).map(c => c.name).join(' and ');
+  return [who, s(shot.others), s(shot.doing)].filter(Boolean).join(', ');
+}
+export function promptOf(bible, shot, extra = '') {
+  if (shot.host) return [`Present day, ${HOST_PLACE}. Warm lamp light, dark corners.`, SIZE[shot.size] || SIZE.medium,
+    `The person of the reference image: a ${HOST.age}-year-old Indian ${HOST.sex}, ${HOST.face}, ${HOST.hair}, wearing ${HOST.dress}. Keep exactly this face, hair and dress.`,
+    `${s(shot.doing)}.`, s(extra) ? `${s(extra)}.` : '', FILM].filter(Boolean).join(' ');
+  const people = castOf(bible, shot), place = bible.places.find(p => p.id === shot.place)?.look || s(shot.place);
+  const ranks = Object.entries(bible.dress).filter(([k]) => new RegExp(`\\b${k.split(' ').map(w => w.slice(0, 6)).join('\\w*\\s+')}`, 'i').test(shot.others || ''));
+  const nobody = !people.length && !s(shot.others);
+  return [is3d(shot) ? '3D animated feature film.' : '', `${s(bible.era)}, ${s(bible.place)}.`, SIZE[shot.size] || SIZE.wide, `${s(shot.doing)}.`,
+    ...people.map((c, k) => ['close detail', 'very wide'].includes(shot.size) || (shot.size === 'wide' && s(shot.others)) ? `Among them a ${c.age}-year-old ${c.sex}, ${s(c.rank)}, wearing ${s(c.dress)}.` : `${people.length > 1 ? `The person of reference image ${k + 1}` : 'The person of the reference image'}: a ${c.age}-year-old ${c.sex}, ${s(c.rank)}, ${s(c.face)}, ${s(c.hair)}, wearing ${s(c.dress)}. Keep exactly this face, hair and dress.`),
+    s(shot.others) && people.length && !['wide', 'very wide', 'close detail'].includes(shot.size) ? `Behind, far smaller, out of focus and half hidden in dust: a few of ${s(shot.others)}, older and younger, thin and heavy, bent over their own work with their backs to us, scattered at different distances${ranks.length ? `; ${ranks.map(([k, v]) => `${k}: ${s(v)}`).join('; ')}` : ''}.` :
+    s(shot.others) ? `${s(shot.others)}, scattered at different distances, every one with a different face, age, build and posture${ranks.length ? `; ${ranks.map(([k, v]) => `${k}: ${s(v)}`).join('; ')}` : ''}.` : '',
+    place ? `Place: ${s(place)}.` : '', nobody ? 'Nobody is in the picture.' : '', s(shot.light) ? `${s(shot.light)}.` : '', s(extra) ? `${s(extra)}.` : '', styleOf(shot)].filter(Boolean).join(' ');
+}
+// owner 2026-12-28 (long video): "ज़्यादा दौड़ के left right हिल रहा है वैसा ना हो" → life comes from the people, the camera is calm
+export const CAMERA = 'Camera on a heavy tripod: perfectly steady and calm, no shake, no handheld, no panning, no sideways movement, no fast zoom, at most an extremely slow gentle push forward. ' +
+  'The people are fully alive: they breathe, blink, shift their weight, finish their movements with real effort.';
+// camera moves a writer slipped in are taken out by code
+export const calm = t => s(t).split(/(?<=[.;,])\s+|\s+(?=while (?:the )?camera|as (?:the )?camera)/i).filter(x => !/camera|\bpans?\b|\bpanning|zoom|push-?in|crane|dolly|tracking|aerial flight|orbit|tilt/i.test(x)).join(' ').replace(/[,;]\s*$/, '');
+export function motionOf(bible, shot) {
+  const people = shot.host ? 'the old historian' : castOf(bible, shot).map(c => `the ${c.age}-year-old ${c.sex}`).join(' and ');
+  return `${is3d(shot) ? 'High quality 3D animated feature film, sharp stable faces' : 'Real film footage'}${shot.host ? '' : `, ${s(bible.era)}`}. ${[people, s(shot.others)].filter(Boolean).join(', ')}: ${s(shot.doing)}. ${calm(shot.moves) ? calm(shot.moves) + '. ' : ''}` +
+    (shot.line ? 'Clear natural lip movement while speaking, expressive face and hands. ' : 'Nobody speaks, mouths closed. ') + 'Natural speed, real weight and physics, faces, clothes and place stay exactly as in the first frame, nobody appears or disappears, no text. ' + CAMERA;
+}
+
+// portraits first: right rank, sex, age, century; and nobody looks like somebody else of the same video
+export async function castPortraits(bible, dir, save = () => {}) {
+  const made = [];
+  const paint = async (c, extra = '') => {
+    const p = `3D animated feature film. ${s(bible.era)}, ${s(bible.place)}. Costume portrait of one person: a ${c.age}-year-old ${c.sex}, ${s(c.rank)}, ${s(c.face)}, ${s(c.hair)}, wearing ${s(c.dress)}. ` +
+      `Looking just past the camera, calm, head and chest in frame, plain dark stone wall behind. ${s(extra)}. ${FILM3D}`;
+    await fluxRaw(p, c.ref, { width: 768, height: 768 });
+  };
+  for (const c of bible.cast) {
+    c.ref = path.join(dir, `cast_${c.id}.jpg`);
+    if (c.checked && fs.existsSync(c.ref)) continue;
+    let extra = '';
+    for (let k = 0; k < 3; k++) {
+      await paint(c, extra);
+      const v = await checkPortrait(c.ref, c, bible); note(`portrait ${c.id}`, v);
+      if (v.ok) break; extra = v.fix;
+    }
+    c.checked = true; made.push(c); save();
+  }
+  if (made.length) for (let k = 0; k < 2; k++) {
+    const pairs = await sameFaces(bible.cast);
+    if (!pairs.length) break;
+    for (const [a, b] of pairs) {
+      log(`eye: ${a.id} and ${b.id} look like the same person → new face for ${b.id}`);
+      b.face = `${k ? 'broad square face, flat wide nose, small eyes' : 'long narrow face, high cheekbones, sharp hooked nose'}, ${/dark|brown|fair|wheat/i.exec(b.face)?.[0] || 'dark brown'} skin`;
+      await paint(b, 'an unusual, memorable face');
+    }
+  }
+}
+
+// makes one shot's picture, has it checked, makes it again with the correction (at most 3 pictures), keeps the best one
+export async function paintShot(bible, shot, file) {
+  const people = shot.host ? [{ ...HOST, ref: bible.hostRef }] : castOf(bible, shot);
+  // small people in a crowd: a portrait makes klein put that person big in the middle, posing → no portrait there
+  const small = ['close detail', 'very wide'].includes(shot.size) || (shot.size === 'wide' && !!s(shot.others));
+  const refs = small ? [] : people.map(c => c.ref).filter(f => f && fs.existsSync(f));
+  let best = null, extra = '';
+  for (let k = 0; k < 3; k++) {
+    const f = file.replace(/\.jpg$/, `_try${k}.jpg`);
+    // last try: a wrong century is worse than a plainer picture → the same place and work without the detailed extras
+    await fluxRaw(promptOf(bible, shot, extra), f, { width: 1344, height: 768, refs });
+    const v = await checkShot(f, { shot, people: small ? [] : people, bible: shot.host ? HOST_WORLD : bible, wants: wantsOf(bible, shot), anim: is3d(shot), place: shot.host ? '' : bible.places.find(p => p.id === shot.place)?.look || s(shot.place) });
+    note(path.basename(file), v);
+    if (!best || v.score < best.score) best = { ...v, f };
+    if (v.ok) break; extra = v.fix;
+  }
+  fs.copyFileSync(best.f, file);
+  for (let k = 0; k < 3; k++) fs.rmSync(file.replace(/\.jpg$/, `_try${k}.jpg`), { force: true });
+  return { score: best.score, bad: best.bad || [], problems: best.problems, focus: best.focus ?? 50 };
+}
+
+// thumbnail picture: the hero's big bright face on one side, the thing the video is about on the other, empty sky on top for the text
+export function thumbPrompt(bible, hero, subject, side = 'left') {
+  const o = side === 'left' ? 'right' : 'left';
+  return `${s(bible.era)}, ${s(bible.place)}. Key art of a premium 3D animated feature film, tack sharp, bright warm golden light, rich colours. ` +
+    `Close head-and-shoulders view in the ${side} third: the person of the reference image, face as tall as 40 percent of the picture, top of the head at one third of the picture height, a ${hero.age}-year-old ${hero.sex}, ${s(hero.rank)}, ${s(hero.face)}, ${s(hero.hair)}, wearing ${s(hero.dress)}, ` +
+    `brightly lit intense face, eyes looking up to the ${o}, plenty of empty air above the head. ${o} two thirds, far behind: ${s(subject)}. Every small figure back there is dressed like this: ${s(Object.entries(bible.dress).find(([k]) => /labour|worker|common|mason|craft|artisan|villag|farmer/i.test(k))?.[1] || 'bare chest, plain unstitched cotton cloth around the waist, cloth turban, barefoot')}. ` +
+    'The skin of the face is clean and even. Above everything a wide band of plain dark smoky golden sky. Expressive glossy eyes, soft skin with subsurface scattering, groomed hair and beard, real-looking stone and gold. One single full-frame picture, blank sky without any letters.';
+}
