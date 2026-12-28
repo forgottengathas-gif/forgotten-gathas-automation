@@ -39,6 +39,8 @@ export const HOST_WORLD = { era: 'India, present day', place: 'Rajasthan, India'
 export async function makeBible(topic, script) {
   const text = script.chapters.map((c, i) => `## ${i} ${c.name}\n${c.scenes.map(x => x.text).join('\n')}`).join('\n').slice(0, 24000);
   const speakers = [...new Set(script.chapters.flatMap(c => c.scenes.map(x => x.speaker).filter(Boolean)))].slice(0, 7);
+  // 2026-12-28: a weak model left the hero (राजा कृष्ण प्रथम) out of the cast → strong writers only, and code checks that the hero and the speakers are there
+  const labels = [...new Set(script.chapters.flatMap(c => c.scenes.map(x => s(x.label).split(',')[0].trim()).filter(Boolean)))], hero = s(script.pack?.thumb_hero);
   const { data, model } = await aiJson(
     `You are production designer, costume designer and casting director of a realistic film about this history script (Hindi):\n${text}\n\n` +
     `Fix the world of the film, in ENGLISH, precise and visual, true to archaeology, sculpture and paintings of exactly that century and region:\n` +
@@ -47,15 +49,15 @@ export async function makeBible(topic, script) {
     `(leave out ranks that never appear, add ranks the script needs, e.g. "British officer", "sailor", "1971 Indian Army soldier"; each: cloth, colour, how it is worn, head, hair, jewellery, weapon, 20-30 words; stitched clothes, turbans, chainmail only if that century and region had them; women always decently covered: chest and hips wrapped in cloth; an ancient or medieval Hindu king wears a tall ornate gold kirita-mukuta crown as on temple sculptures: a high rounded tower of gold densely covered with carved floral relief and rubies with a small finial, long gold earrings, layered gold and emerald necklaces, jewelled armlets, crimson silk with a broad gold brocade border over one shoulder, carved gold belt; a Rajput or Maratha king a jewelled turban with sarpech, a Mughal emperor a jewelled turban and jama, equally rich),` +
     `"never":["12-18 things a painter could wrongly add that did not exist there then, e.g. cranes, cars, wires, glasses, steel helmets, printed cloth, domes"],` +
     `"cast":[{"id":"short latin id","name":"exactly as written in the Hindi script, in DEVANAGARI","also":["other Devanagari words the script uses for the same person"],"sex":"man" or "woman","age":45,"rank":"one of the dress ranks","face":"face shape, nose, eyes, skin tone, one mark: 15 words","hair":"hair and beard: 10 words","dress":"this person's own fixed clothes: colours, jewellery, 20 words"}] ` +
-    `(every person the script follows, 2 to 8${speakers.length ? `; these people SPEAK and must be in the cast under exactly these names: ${speakers.join(', ')}` : ''}; make them clearly DIFFERENT from each other: age, face shape, nose, beard or none, build, skin tone),` +
+    `(every person the script follows, 3 to 10; names shown on screen are: ${labels.join(', ')} → every one of these that is a PERSON must be in the cast${hero ? `; the hero ${hero} comes FIRST` : ''}${speakers.length ? `; these people SPEAK and must be in the cast under exactly these names: ${speakers.join(', ')}` : ''}; make them clearly DIFFERENT from each other: age, face shape, nose, beard or none, build, skin tone),` +
     `"places":[{"id":"short latin id","look":"one recurring place, 25 words, always the same"}] (3 to 8; say what walls and ground are really made of and how they were made, e.g. a rock-cut place = sheer natural cliff of smooth dark basalt like the inside of a quarry canyon; describe only what IS there, never what is not),` +
     `"geo":{"name":"English name of the ONE main real place of the story as on a map today, e.g. Ellora Caves, Maharashtra","label":"its Hindi name, 1-2 words","lat":20.02,"lon":75.18}}`,
     { check: d => {
       if (!d.era || !d.dress || !Array.isArray(d.cast) || !Array.isArray(d.places)) throw new Error('no bible');
       d.never = (d.never || []).map(s).filter(Boolean).slice(0, 20);
-      d.cast = d.cast.filter(c => c.id && c.name && /^(man|woman|boy|girl)$/.test(c.sex)).slice(0, 8);
-      const lost = speakers.filter(n => !castByName(d, n)); if (lost.length) throw new Error('no cast for ' + lost.join(', '));
-      return d; }, temperature: 0.4 });
+      d.cast = d.cast.filter(c => c.id && c.name && /^(man|woman|boy|girl)$/.test(c.sex)).slice(0, 10);
+      const lost = [...speakers, ...(hero ? [hero] : [])].filter(n => !castByName(d, n)); if (lost.length) throw new Error('no cast for ' + lost.join(', '));
+      return d; }, strong: true, timeoutMs: 200000, temperature: 0.4 });
   log(`director: bible by ${model}: ${data.cast.map(c => `${c.id}(${c.sex} ${c.age} ${c.rank})`).join(', ')} | places ${data.places.map(p => p.id).join(', ')}`);
   return data;
 }
@@ -86,7 +88,7 @@ export async function makeShots(bible, chapter, ci, prev = '') {
     `You are the director of a realistic history film. Era: ${bible.era}, ${bible.place}. Cast ids: ${cast}. Place ids: ${bible.places.map(p => `${p.id} = ${p.look}`).join('; ')}. Ranks: ${Object.keys(bible.dress).join(', ')}.\n` +
     `Narration of chapter ${ci} "${chapter.name}" (Hindi), scene by scene:\n${chapter.scenes.map((x, i) => `[${i}] ${x.text}`).join('\n')}\n` +
     (prev ? `The film just showed: ${prev}. Don't repeat it.\n` : '') +
-    `Break every scene into shots of 4-6 seconds (about 10-15 Hindi words each): 1 shot for a short scene, 2 for a normal one, 3 for a long one. ` +
+    `Break every scene into shots of 4-8 seconds (about 10-18 Hindi words each): 1 shot for a short scene, 2 for a normal one, 3 for a long one. ` +
     `RULES: the picture shows exactly what the words of that moment say, a thing one can film, never a symbol. `+
     `Describe the body: which hand holds what, bent, kneeling, climbing, seen from behind or the side; people work at different things, never in a row, never posing, never holding up a drawing. Something MOVES in every shot. Never the same framing twice in a row: ` +
     `choose "cam" like a great film director: rise or pull for scale, push for tension and faces, follow only for people walking, low for power, still for violent action; never the same twice in a row; ` +
@@ -108,7 +110,7 @@ export async function makeShots(bible, chapter, ci, prev = '') {
         // a spoken line = one shot of exactly that person talking
         return who ? [{ ...list[0], who: [who.id], others: '', host: false, size: 'medium', line: true, moves: 'He or she speaks with feeling, small natural gestures, slow push-in' }] : list;
       });
-    }, temperature: 0.6 });
+    }, strong: true, timeoutMs: 200000, temperature: 0.6 });
   log(`director: chapter ${ci} "${chapter.name}" ${data.flat().length} shots (${model})`);
   return data;
 }

@@ -72,7 +72,14 @@ async function step(r) {
   // director: one bible (era, dress of every rank, cast, places) for the whole film, then the shots of every scene
   // a run started before the rebuild (2026-12-28) has no director data: the old look must not go out any more
   if (!['script', 'direct', 'done'].includes(s.stage) && !s.bible) { log('old-style run dropped:', s.id); s.stage = 'done'; s.dropped = 'old look, rebuild 2026-12-28'; save(r); return 'dropped'; }
-  if (s.stage === 'direct') {
+  // planned by the old, weak director and nothing painted yet → plan it again with the strong one (script and narrator stay)
+  if (['voice', 'images'].includes(s.stage) && s.dirV !== 2 && !fs.readdirSync(dir).some(f => /^(img|cast_)/.test(f))) {
+    log('film is planned again by the strong director'); s.bible = null; s.stage = 'direct';
+    for (const c of s.script.chapters) { c.directed = false; for (const x of c.scenes) delete x.shots; }
+    for (const f of fs.readdirSync(dir)) if (/^say\d+\.wav$/.test(f)) fs.rmSync(path.join(dir, f)); save(r);
+  }
+  if (s.stage === 'direct') try {
+    s.dirV = 2;
     if (!s.bible) { s.bible = await makeBible(s.topic, s.script); save(r); }
     let prev = '';
     for (const [ci, c] of s.script.chapters.entries()) {
@@ -82,7 +89,7 @@ async function step(r) {
     }
     log('director:', shots().length, 'shots,', scenes().filter(x => x.speaker).length, 'spoken lines');
     s.stage = 'voice'; save(r);
-  }
+  } catch (e) { if (e.wait) { save(r); log('the good directors are busy or used up → planning continues next run'); return 'waiting'; } throw e; }
   if (s.stage === 'voice') {
     const sc = scenes();
     // chunks of whole scenes, ≤600 words, may span chapters (10 TTS requests/day on the free tier → ~5 per video)
