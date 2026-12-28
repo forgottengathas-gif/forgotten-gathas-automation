@@ -171,8 +171,25 @@ async function step(r) {
     const sc = scenes(), secs = x => x.x.speaker ? dur(path.join(dir, `say${n3(x.i)}.wav`)) : dur(path.join(dir, `vo${n3(x.i)}.wav`)) / x.x.shots.length;
     const jobs = shots().map(x => ({ name: `m${n3(x.n)}`, image: x.img, prompt: motionOf(s.bible, x.h), sound: x.h.sound, dialogue: x.h.line ? x.x.text : '', duration: secs(x) > 6.2 ? '6.5 s' : '5 s' }));
     // 1. free shared cards (Hugging Face, own account): the opening and the spoken lines first; 2. Kaggle; 3. the depth camera
-    const HF_DAYS = Number(env.HF_DAYS || 2), list = shots().filter(x => !x.h.graphic);
+    const HF_DAYS = Number(env.HF_DAYS ?? 1), list = shots().filter(x => !x.h.graphic);
     const clipOf = x => x.x.speaker ? x.mot.replace(/\.mp4$/, '_base.mp4') : x.mot, job = x => ({ image: x.img, prompt: motionOf(s.bible, x.h), seconds: secs(x), out: clipOf(x) });
+    // the checking agent looks at every moving clip: a melted tool or a third arm never reaches the film (cut before it, or the still picture)
+    s.clipEye ||= {};
+    const inspect = async () => { const out = [];
+      for (const x of list) { const f = clipOf(x); if (s.clipEye[x.n] === 'ok' || s.clipEye[x.n] === 'cut' || !fs.existsSync(f)) continue;
+        const v = await checkClip(f), need = (x.x.speaker ? secs(x) + 0.35 : secs(x)) / 1.25; s.clipEye[x.n] = v.ok ? 'ok' : v.good >= need ? 'cut' : 'out'; note(`clip ${x.n} (${s.clipEye[x.n]})`, v);
+        if (!v.ok) { const old = f.replace(/\.mp4$/, '.bad.mp4'); fs.renameSync(f, old); if (v.good >= need) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', old, '-t', v.good.toFixed(3), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', '-c:a', 'aac', f]); else out.push(x); }
+        save(r); } return out; };
+    // 0. owner 2026-12-28: "as many shots as possible like a Disney/Hollywood film" → EVERY shot by Agnes Video 2.5 Flash (free offer), the ones the agent refuses once more
+    if (env.AGNES_API_KEY && !s.agnesDone) {
+      const make = (xs, seed) => { const jf = path.join(dir, 'agnes.json'); fs.writeFileSync(jf, JSON.stringify(xs.map(job)));
+        try { execFileSync('python', [path.join(ROOT, 'scripts', 'agnes_clips.py'), jf, String(env.AGNES_MIN || 170), String(seed)], { stdio: 'inherit', timeout: 200 * 60e3, env: { ...process.env, AGNES_API_KEY: env.AGNES_API_KEY } }); } catch (e) { log('agnes:', String(e.message).slice(0, 140)); } };
+      const missing = () => list.filter(x => !fs.existsSync(clipOf(x))); s.agnesRuns = (s.agnesRuns || 0) + 1; save(r);
+      make([...missing().filter(x => x.x.speaker || x.n < 14), ...missing().filter(x => !(x.x.speaker || x.n < 14))], 6 + s.agnesRuns); await inspect();
+      log(`agnes: ${list.length - missing().length}/${list.length} shots move, run ${s.agnesRuns}`);
+      if (missing().length > list.length * 0.04 && s.agnesRuns < 4) return 'waiting';
+      s.agnesDone = true; if (missing().length < list.length * 0.3) s.hfDone = s.cpuDone = true; save(r); if (Date.now() - T0 > 100 * 60e3) return 'waiting';
+    }
     if (env.HF_TOKEN && !s.hfDone) {
       const T = path.join(ROOT, 'state', 'hf_day.json'), today = new Date().toISOString().slice(0, 10);
       const order = [...list.filter(x => x.x.speaker), ...list.filter(x => !x.x.speaker && x.n < 14), ...list.filter(x => !x.x.speaker && x.n >= 14 && x.h.size !== 'very wide')];
@@ -200,12 +217,7 @@ async function step(r) {
     }
     const res = env.MOTION_KAGGLE !== 'true' ? 'next' : await motionStage(s, dir, jobs, () => save(r));
     if (res === 'waiting') { save(r); return 'waiting'; }
-    // the checking agent looks at every moving clip: a melted tool or a third arm never reaches the film (cut before it, or the still picture)
-    s.clipEye ||= {};
-    for (const x of list) { const f = clipOf(x); if (s.clipEye[x.n] || !fs.existsSync(f)) continue;
-      const v = await checkClip(f), need = (x.x.speaker ? secs(x) + 0.35 : secs(x)) / 1.25; s.clipEye[x.n] = v.ok ? 'ok' : v.good >= need ? 'cut' : 'out'; note(`clip ${x.n} (${s.clipEye[x.n]})`, v);
-      if (!v.ok) { const old = f.replace(/\.mp4$/, '.bad.mp4'); fs.renameSync(f, old); if (v.good >= need) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', old, '-t', v.good.toFixed(3), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', f]); }
-      save(r); }
+    await inspect();
     talkClips(shots().filter(x => x.x.speaker).map(x => ({ img: x.img, wav: path.join(dir, `say${n3(x.i)}.wav`), out: x.mot, base: x.mot.replace(/\.mp4$/, '_base.mp4') })), dir);
     s.stage = 'thumb'; save(r);
   }

@@ -82,6 +82,7 @@ jobs:
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry }}
           CHROME_PATH: /usr/bin/google-chrome
           SOFT: '1'
+          GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/test_voice.js
           set -- run
