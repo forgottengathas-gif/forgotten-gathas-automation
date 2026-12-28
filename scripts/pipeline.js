@@ -186,9 +186,10 @@ async function step(r) {
       s.hfDone = true; save(r);
     }
     // people at work in the opening and one strong action shot per chapter, on the plain cloud machine (about 10 a film)
-    const CPU = Number(env.CPU_CLIPS ?? 10);
+    // tested 2026-12-28: this small model walks, turns and looks perfectly, but a hammer or chisel at work melts → those stay for the bigger model
+    const STRIKE = /hammer|chisel|mallet|\b(axe|sword|spear|bow|strik|swing|hit|carv|fight|tool|dig|pick)/i, CPU = Number(env.CPU_CLIPS ?? 10);
     if (CPU > 0 && (s.cpuRuns || 0) < 2 && !s.cpuDone) {
-      s.cpuPick ||= (() => { const act = list.filter(x => !x.x.speaker && !x.h.host && (x.h.who?.length || x.h.others) && x.h.size !== 'very wide' && secs(x) <= 4.6 && !fs.existsSync(clipOf(x)));
+      s.cpuPick ||= (() => { const act = list.filter(x => !x.x.speaker && !x.h.host && (x.h.who?.length || x.h.others) && x.h.size !== 'very wide' && secs(x) <= 4.6 && !STRIKE.test(x.h.doing || '') && !fs.existsSync(clipOf(x)));
         const open = act.filter(x => x.x.ci === 0).slice(0, 4), rest = act.filter(x => !open.includes(x)), room = Math.max(0, CPU - open.length);
         return [...open, ...rest.filter((_, i) => Math.floor(i * room / rest.length) !== Math.floor((i - 1) * room / rest.length))].slice(0, CPU).map(x => x.n); })();
       const pick = list.filter(x => s.cpuPick.includes(x.n)), jf = path.join(dir, 'cpu.json'); fs.writeFileSync(jf, JSON.stringify(pick.map(job))); s.cpuRuns = (s.cpuRuns || 0) + 1; save(r);
