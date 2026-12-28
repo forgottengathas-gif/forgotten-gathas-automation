@@ -36,7 +36,7 @@ export const royal = c => (/white|plain|simple|widow|ochre/i.test(c.dress) && !/
 export const FILM3D = 'High-end 3D animated feature film still, stylized realistic characters with expressive glossy eyes and individual faces, soft skin with subsurface scattering, finely groomed hair strands, ' +
   'richly detailed woven cloth, physically based materials, tactile stone and dust, cinematic lighting with warm key light and cool rim light, volumetric sun rays, shallow depth of field, global illumination, candid moment in the middle of an action. ' +
   'Everyone has exactly two arms. One single full-frame picture, no writing anywhere.';
-export const is3d = shot => !shot.host && shot.size !== 'very wide' && !!((shot.who || []).length || s(shot.others));
+export const is3d = shot => !shot.host && (shot.size !== 'very wide' || !!(env.AGNES_API_KEY && (shot.who || []).length)) && !!((shot.who || []).length || s(shot.others));
 const styleOf = shot => is3d(shot) ? FILM3D : FILM;
 // our own host between the scenes (owner's reference has one): never a real person, the same man in every video
 export const HOST = { id: 'host', name: 'the historian', sex: 'man', age: 62, rank: 'historian', face: 'long lean Indian face, high forehead, kind deep-set eyes, wheatish skin, thin straight nose',
@@ -123,7 +123,12 @@ export async function makeShots(bible, chapter, ci, prev = '') {
   return data;
 }
 
-const castOf = (bible, shot) => (shot.who || []).map(id => bible.cast.find(c => c.id === id)).filter(Boolean);
+const nameRe = c => new RegExp(`\\b${c.id.replace(/_\d+$/, '').split('_').join('[ _]')}(?:[ _](?:1|2|I|II|the first))?\\b`, 'gi');
+// also the people whom the shot names in its text but forgot in "who" (2026-12-28: the old mason was missing in a talk with him)
+const castOf = (bible, shot) => { const t = `${s(shot.doing)} ${s(shot.action)}`;
+  return [...new Set([...(shot.who || []).map(id => bible.cast.find(c => c.id === id)), ...(shot.host ? [] : bible.cast.filter(c => nameRe(c).test(t)))])].filter(Boolean); };
+// tools belong into the action, not into the clothes: a portrait with a hammer put that hammer into every picture (2026-12-28)
+export const noTools = c => ({ ...c, dress: s(c.dress).split(/,\s*|\s+and\s+(?=[^,]*(?:chisel|mallet|hammer))/).filter(x => !/chisel|mallet|hammer|\btools?\b|\baxe\b|\bsickle|\bpick\b|scroll|copper plate/i.test(x)).join(', ') || s(c.dress) });
 const SIZE = { 'very wide': 'Very wide establishing shot, people small in a huge place.', wide: 'Wide shot, whole bodies visible.', medium: 'Medium shot, from the waist up.',
   'close face': 'Close-up of the face, shallow depth of field.', 'close detail': 'Close-up of the hands and the object, face out of frame.' };
 
@@ -143,6 +148,30 @@ export function promptOf(bible, shot, extra = '') {
     s(shot.others) && people.length && !['wide', 'very wide', 'close detail'].includes(shot.size) ? `Behind, far smaller, out of focus and half hidden in dust: a few of ${s(shot.others)}, older and younger, thin and heavy, bent over their own work with their backs to us, scattered at different distances${ranks.length ? `; ${ranks.map(([k, v]) => `${k}: ${s(v)}`).join('; ')}` : ''}.` :
     s(shot.others) ? `${s(shot.others)}, scattered at different distances, every one with a different face, age, build and posture${ranks.length ? `; ${ranks.map(([k, v]) => `${k}: ${s(v)}`).join('; ')}` : ''}.` : '',
     place ? `Place: ${s(place)}.` : '', nobody ? 'Nobody is in the picture.' : '', s(shot.light) ? `${s(shot.light)}.` : '', s(extra) ? `${s(extra)}.` : '', styleOf(shot)].filter(Boolean).join(' ');
+}
+// The prompt for the Agnes painter (2026-12-28: with the old one crowds stood in rows like a group photo and the hero copied the pose of
+// his portrait, hammer in hand). Action first, the portrait gives only face, hair and clothes, the crowd is busy in overlapping knots.
+const ANGLES = ['seen from the side in profile, camera at chest height', 'seen over the shoulder of someone near the camera', 'seen from a low angle close to the ground', 'seen three-quarter from behind',
+  'seen from slightly above, diagonal composition', 'seen through blurred foreground (a rope, a shoulder, a rock edge), three-quarter view'];
+const CROWD = [
+  [/soldier|guard|warrior|archer|cavalry|army|troop/i, 'in overlapping knots: some rush forward, one turns to shout, one drags a shield, one bends over a fallen man, some already lost in the dust'],
+  [/labour|craftsm|worker|mason|carver|sculptor|smith|porter|builder/i, 'in overlapping knots, everybody deep in his own job: two lever a boulder with a pole, one squats and chisels, one climbs out of the trench under a basket, one wipes the sweat with his arm, one passes a tool down, others are only bent backs in the dust'],
+  [/villager|people|crowd|devotee|pilgrim|woman|women|children|family/i, 'in overlapping knots: some walk and talk, one points, a mother pulls a child along, one carries a pot, one bows, some half out of the frame'],
+  [/minister|noble|courtier|attendant|servant|priest|scribe|official/i, 'in twos and threes along the walls: some whisper with heads together, one writes, one carries a lamp past, one leans forward to hear']];
+export function agnesPrompt(bible, shot, extra = '') {
+  if (shot.host) return promptOf(bible, shot, extra);
+  const people = castOf(bible, shot).slice(0, 4).map(noTools), far = ['very wide'].includes(shot.size), hands = shot.size === 'close detail';
+  const place = bible.places.find(p => p.id === shot.place)?.look || s(shot.place);
+  const named = t => people.reduce((x, c, k) => { let first = true;
+    return x.replace(nameRe(c), () => { const r = first ? `the ${s(c.rank)} of image ${k + 1}` : `the ${s(c.rank)}`; first = false; return r; }); }, s(t));
+  const seed = [...s(shot.doing)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const ranks = Object.entries(bible.dress).filter(([k]) => new RegExp(`\\b${k.split(' ').map(w => w.slice(0, 6)).join('\\w*\\s+')}`, 'i').test(shot.others || ''));
+  const busy = CROWD.find(([re]) => re.test(shot.others || ''))?.[1] || 'in overlapping knots, everybody busy with something else';
+  return [is3d(shot) ? 'Frame of a premium 3D animated feature film, caught in the middle of the action.' : 'Frame of a big-budget historical film, caught in the middle of the action.',
+    `${named(shot.action || shot.doing)}`, `${SIZE[shot.size] || SIZE.wide} ${far || hands ? '' : ANGLES[seed % ANGLES.length] + '.'}`,
+    ...people.map((c, k) => `Image ${k + 1} only shows WHO the ${s(c.rank)} is: keep exactly this face, age, hair and clothes (${s(c.dress)}), but not the pose, not the look into the camera, not the dark background: here the body, the hands and the expression do what the action says, the eyes are on the work or on the other person.${far ? ' Small in the wide picture.' : ''}`),
+    s(shot.others) ? `Around ${people.length ? 'them' : 'the place'} ${named(shot.others)}, ${busy}. Different ages, builds and heights, faces mostly turned away or hidden, cut off by the frame, by rock, smoke and dust; nobody stands idle, nobody forms a row, nobody looks at the camera.${ranks.length ? ` Clothes: ${ranks.map(([k, v]) => `${k}: ${s(v)}`).join('; ')}.` : ''}` : '',
+    `${s(bible.era)}, ${s(bible.place)}.`, place ? `Place: ${s(place)}.` : '', !people.length && !s(shot.others) ? 'Nobody is in the picture.' : '', s(shot.light) ? `${s(shot.light)}.` : '', s(extra) ? `Important: ${named(extra)}.` : '', styleOf(shot)].filter(Boolean).join(' ');
 }
 // owner 2026-12-28 (long video): "ज़्यादा दौड़ के left right हिल रहा है वैसा ना हो" → life comes from the people, the camera is calm
 export const CAMERA = 'Camera on a heavy tripod: perfectly steady and calm, no shake, no handheld, no panning, no sideways movement, no fast zoom, at most an extremely slow gentle push forward. ' +
@@ -176,14 +205,16 @@ export function motionOf(bible, shot) {
 }
 
 // portraits first: right rank, sex, age, century; and nobody looks like somebody else of the same video
+// a clean-shaven man of 23 came out as a boy of 14 (2026-12-28) → young men get a thin moustache in the picture and in the description
+const grown = c => c.sex === 'man' && c.age >= 17 && c.age < 32 ? { ...c, face: s(c.face).replace(/clean[- ]?shaven|beardless/gi, 'thin moustache'), hair: s(c.hair).replace(/clean[- ]?shaven|beardless|no beard/gi, 'thin moustache') } : c;
 export async function castPortraits(bible, dir, save = () => {}) {
   const made = [];
   const paint = async (c, extra = '') => {
-    const p = `3D animated feature film. ${s(bible.era)}, ${s(bible.place)}. Costume portrait of one person: a ${c.age}-year-old ${c.sex}, ${s(c.rank)}, ${s(c.face)}, ${s(c.hair)}, wearing ${s(c.dress)}. ` +
-      `Looking just past the camera, calm, head and chest in frame, plain dark stone wall behind. ${isRoyal(c) ? royal(c) + '. ' : ''}${s(extra)}. ${env.AGNES_API_KEY ? PORTRAIT : FILM3D}`;
+    const p = `3D animated feature film. ${s(bible.era)}, ${s(bible.place)}. Costume portrait of one person: a ${c.age}-year-old ${c.age >= 17 && c.age < 32 ? `grown adult ${c.sex}, ${c.sex === 'woman' ? 'mature features' : 'strong jaw and neck, thin moustache, broad shoulders'}` : c.sex}, ${s(c.rank)}, ${s(c.face)}, ${s(c.hair)}, wearing ${s(c.dress)}. ` +
+      `Looking just past the camera, calm, close portrait of only the head, neck, shoulders and upper chest, cut off above the elbows, no hands visible, exactly one person and nobody else, plain dark stone wall behind. ${isRoyal(c) ? royal(c) + '. ' : ''}${s(extra)}. ${env.AGNES_API_KEY ? PORTRAIT : FILM3D}`;
     await fluxRaw(p, c.ref, { width: 768, height: 768 });
   };
-  bible.cast = bible.cast.map(c => c.checked ? c : crowned(c));
+  bible.cast = bible.cast.map(c => c.checked ? c : grown(noTools(crowned(c))));
   for (const c of bible.cast) {
     c.ref = path.join(dir, `cast_${c.id}.jpg`);
     if (c.checked && fs.existsSync(c.ref)) continue;
@@ -211,12 +242,13 @@ export async function paintShot(bible, shot, file) {
   const people = shot.host ? [{ ...HOST, ref: bible.hostRef }] : castOf(bible, shot);
   // small people in a crowd: a portrait makes klein put that person big in the middle, posing → no portrait there
   const small = ['close detail', 'very wide'].includes(shot.size) || (shot.size === 'wide' && !!s(shot.others));
-  const refs = small ? [] : people.map(c => c.ref).filter(f => f && fs.existsSync(f));
+  // Agnes keeps a small person small, so there the portraits go along in every size but hands and objects
+  const agnes = !!env.AGNES_API_KEY, refs = !agnes && small ? [] : people.map(c => c.ref).filter(f => f && fs.existsSync(f));
   let best = null, extra = '';
   for (let k = 0; k < 3; k++) {
     const f = file.replace(/\.jpg$/, `_try${k}.jpg`);
     // last try: a wrong century is worse than a plainer picture → the same place and work without the detailed extras
-    await fluxRaw(promptOf(bible, shot, extra), f, { width: 1344, height: 768, refs });
+    await fluxRaw((agnes ? agnesPrompt : promptOf)(bible, shot, extra), f, { width: 1344, height: 768, refs });
     const v = await checkShot(f, { shot, people: small ? [] : people, bible: shot.host ? HOST_WORLD : bible, wants: wantsOf(bible, shot), anim: is3d(shot), place: shot.host ? '' : bible.places.find(p => p.id === shot.place)?.look || s(shot.place) });
     note(path.basename(file), v);
     if (!best || v.score < best.score) best = { ...v, f };

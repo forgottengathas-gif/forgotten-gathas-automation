@@ -332,7 +332,7 @@ export async function fluxImage(prompt, outPath, { width = 1024, height = 576, l
 export async function agnesImage(prompt, outPath, { ratio = '16:9', size = '2K', refs = [] } = {}) {
   const image = refs.slice(0, 4).map(f => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'));
   let last;
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0, full = 0; k < 4; k++) {
     try {
       const d = await httpJson('https://apihub.agnes-ai.com/v1/images/generations', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${env.AGNES_API_KEY}` },
         body: JSON.stringify({ model: 'agnes-image-2.5-flash', prompt: k < 2 ? prompt : softPrompt(prompt), size, ratio, ...(image.length ? { image } : {}), extra_body: { response_format: 'url', ...(image.length ? { image } : {}) } }) }, { tries: 1, timeoutMs: 300000 });
@@ -340,14 +340,16 @@ export async function agnesImage(prompt, outPath, { ratio = '16:9', size = '2K',
       const buf = o.url ? Buffer.from(await (await fetch(o.url, { signal: AbortSignal.timeout(120000) })).arrayBuffer()) : Buffer.from(o.b64_json, 'base64');
       const raw = outPath + '.raw'; fs.writeFileSync(raw, buf);
       execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-frames:v', '1', '-q:v', '2', outPath]); fs.rmSync(raw); return;
-    } catch (e) { last = e; await sleep(/HTTP 429/.test(e.message) ? 25000 + 15000 * k : 4000); }
+    } catch (e) { last = e;
+      // the free counter fills up now and then: wait up to 25 minutes, then this run ends and the next one goes on (never a plainer painter in between)
+      if (/HTTP 429/.test(e.message)) { if (full++ >= 9) { e.quota = true; throw e; } k--; await sleep(Math.min(300e3, 30e3 * full)); } else await sleep(4000); }
   }
   throw last;
 }
 export async function fluxRaw(prompt, outPath, { width = 1344, height = 768, refs = [] } = {}) {
   if (env.AGNES_API_KEY) {
     try { await agnesImage(prompt, outPath, { ratio: width === height ? '1:1' : '16:9', refs }); return; }
-    catch (e) { log('agnes picture:', e.message.slice(0, 140), '→ FLUX paints it'); }
+    catch (e) { if (e.quota) throw e; log('agnes picture:', e.message.slice(0, 140), '→ FLUX paints it'); }
   }
   let last;
   for (let k = 0; k < 3; k++) {

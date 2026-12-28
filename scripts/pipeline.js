@@ -151,6 +151,13 @@ async function step(r) {
     s.stage = 'images'; save(r);
   }
   // pictures: cast portraits → every shot, each one looked at by the costume/face/era agent and made again when wrong
+  // 2026-12-28: crowds stood in rows, heroes copied their portrait → everything without a clip yet is painted again with agnesPrompt
+  if (s.stage === 'images' && env.AGNES_API_KEY && s.picV !== 2) {
+    if (s.eye) for (const f of fs.readdirSync(dir)) if (/^(img\d|thumb)/.test(f)) fs.rmSync(path.join(dir, f));
+    // portraits stay (the owner likes the kings), only those with a tool or scroll in the hand are painted again
+    for (const c of s.bible.cast) if (/chisel|mallet|hammer|scroll|plate/i.test(c.dress)) c.checked = false;
+    s.eye = {}; s.picV = 2; save(r);
+  }
   if (s.stage === 'images') {
     const quota = e => e.quota || /4006|daily free|allocation/i.test(e.message);
     try { await castPortraits(s.bible, dir, () => save(r)); } catch (e) { save(r); if (quota(e)) { log('picture quota used up → continues next run'); return 'waiting'; } throw e; }
