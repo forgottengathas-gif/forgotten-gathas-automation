@@ -137,7 +137,7 @@ jobs:
                       ImageDraw.Draw(S).text((i % 4 * 640 + 8, i // 4 * 366 + 8), os.path.basename(f), fill=(255, 255, 0), stroke_width=2, stroke_fill=(0, 0, 0))
                   os.makedirs('look', exist_ok=True); S.save(f'look/sheet{p // 24}.jpg', quality=85)
           PY
-          cp runs/*/state.json look/ 2>/dev/null || true
+          cp runs/*/state.json runs/*/cast_*.jpg runs/*/host*.jpg look/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with: { name: look, path: look, retention-days: 3 }
 
