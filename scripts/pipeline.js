@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { ROOT, env, log, tts, TTS_MODELS, fluxRaw } from './lib.js';
 import { makeThumb } from './thumb.js';
 import { makeBible, makeShots, castPortraits, paintShot, promptOf, motionOf, thumbPrompt, castByName } from './director.js';
-import { checkThumb, note } from './eye.js';
+import { checkThumb, checkClip, note } from './eye.js';
 import { sayLine, talkClips } from './talk.js';
 import { renderFilm, dur } from './film.js';
 import { musicBed } from './music.js';
@@ -199,6 +199,12 @@ async function step(r) {
     }
     const res = env.MOTION_KAGGLE !== 'true' ? 'next' : await motionStage(s, dir, jobs, () => save(r));
     if (res === 'waiting') { save(r); return 'waiting'; }
+    // the checking agent looks at every moving clip: a melted tool or a third arm never reaches the film (cut before it, or the still picture)
+    s.clipEye ||= {};
+    for (const x of list) { const f = clipOf(x); if (s.clipEye[x.n] || !fs.existsSync(f)) continue;
+      const v = await checkClip(f), need = (x.x.speaker ? secs(x) + 0.35 : secs(x)) / 1.25; s.clipEye[x.n] = v.ok ? 'ok' : v.good >= need ? 'cut' : 'out'; note(`clip ${x.n} (${s.clipEye[x.n]})`, v);
+      if (!v.ok) { const old = f.replace(/\.mp4$/, '.bad.mp4'); fs.renameSync(f, old); if (v.good >= need) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', old, '-t', v.good.toFixed(3), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', f]); }
+      save(r); }
     talkClips(shots().filter(x => x.x.speaker).map(x => ({ img: x.img, wav: path.join(dir, `say${n3(x.i)}.wav`), out: x.mot, base: x.mot.replace(/\.mp4$/, '_base.mp4') })), dir);
     s.stage = 'thumb'; save(r);
   }

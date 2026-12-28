@@ -133,7 +133,7 @@ export const calm = t => s(t).split(/(?<=[.;,])\s+|\s+(?=while (?:the )?camera|a
 export function motionOf(bible, shot) {
   const people = shot.host ? 'the old historian' : castOf(bible, shot).map(c => `the ${c.age}-year-old ${c.sex}`).join(' and ');
   return `${is3d(shot) ? 'High quality 3D animated feature film, sharp stable faces' : 'Real film footage'}${shot.host ? '' : `, ${s(bible.era)}`}. ${[people, s(shot.others)].filter(Boolean).join(', ')}: ${s(shot.doing)}. ${calm(shot.moves) ? calm(shot.moves) + '. ' : ''}` +
-    (shot.line ? 'Clear natural lip movement while speaking, expressive face and hands. ' : 'Nobody speaks, mouths closed. ') + 'Natural speed, real weight and physics, faces, clothes and place stay exactly as in the first frame, nobody appears or disappears, no text. ' + CAMERA;
+    (shot.line ? 'Clear natural lip movement while speaking, expressive face and hands. ' : 'Nobody speaks, mouths closed. ') + 'Slow calm natural movement, real weight, every tool and object keeps its exact shape, faces, clothes and place stay exactly as in the first frame, nobody appears or disappears, no text. ' + CAMERA;
 }
 
 // portraits first: right rank, sex, age, century; and nobody looks like somebody else of the same video

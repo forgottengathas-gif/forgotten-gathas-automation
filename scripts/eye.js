@@ -97,4 +97,18 @@ export async function checkThumb(file, hero, bible) {
   if (Number(d.brow_y) < 29) bad.push('letters_over_eyes');
   return { ok: !bad.length, score: bad.length * 2, bad, problems: (d.problems || []).slice(0, 4) };
 }
+// a moving clip must stay whole: 2026-12-28 a hammer melted in the second half of a fast swing. Returns how many seconds are good.
+export async function checkClip(file) {
+  const len = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' })), S = [0, 1].map(k => `${file}.${k}.jpg`);
+  for (const k of [0, 1]) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', file, '-vf', `fps=${(8 / len).toFixed(4)},select='between(n,${k * 4},${k * 4 + 3})',scale=760:-2,tile=2x2`, '-frames:v', '1', S[k]]);
+  const r = await look('These are 8 frames in time order from one short 3D animated film clip. Picture 1 = frames 1-4, picture 2 = frames 5-8 (each: top left, top right, bottom left, bottom right). Computer-made clips go wrong when a thing changes its shape or melts. ' +
+    'Follow every tool, basket, weapon, hand, arm, leg and face from frame to frame and compare it with frame 1. Fast motion blur alone is fine. Return JSON {"seen":"what the tool or thing in the hands looks like in frame 1, frame 4, frame 6 and frame 8",' +
+    '"first_bad":0-8 (the first frame in which a tool changes shape, bends, splits, doubles, passes through a body or vanishes, a person gets extra or missing limbs, a face melts, or somebody appears from nowhere; 0 = none),"moves":bool (people really move),"problems":["short"]}', S,
+  d => { if (typeof d.first_bad !== 'number') throw new Error('bad reply'); return d; });
+  for (const f of S) fs.rmSync(f, { force: true });
+  if (!r) return { ok: true, good: len, problems: ['not checked'] };
+  const b = r.data.first_bad, good = b ? Math.max(0, (b - 1.5) * len / 8) : len;
+  return { ok: !b, good, len, moves: r.data.moves, bad: b ? [`frame ${b}`] : [], problems: (r.data.problems || []).slice(0, 3) };
+}
+
 export const note = (what, v) => log(`eye: ${what} → ${v.ok ? 'ok' : 'WRONG ' + (v.bad || []).join(',') + ' | ' + v.problems.join('; ').slice(0, 160)}`);
