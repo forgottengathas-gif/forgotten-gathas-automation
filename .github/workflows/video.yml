@@ -6,9 +6,7 @@ name: Forgotten Gathas video
 on:
   schedule:
     - cron: '15 0 * * *'    # 05:45 IST: free AI quota just reset → story/voice/images
-    - cron: '15 6 * * *'    # continue (images, render, Shorts, queue to Drive)
-    - cron: '15 12 * * *'   # continue
-    - cron: '15 18 * * *'   # continue
+    - cron: '15 3,6,9,12,15,18,21 * * *'   # continue (GitHub drops or delays single crons by hours, 2026-12-28 → every 3 hours)
     - cron: '40 12 * * *'   # ≈ 7 PM IST: publish today's long video (YouTube + Facebook)
     - cron: '45 2 * * *'    # ≈ 9 AM IST: Short 1 (+ Stories)
     - cron: '45 6 * * *'    # ≈ 1 PM IST: Short 2
@@ -26,7 +24,7 @@ on:
       mode:
         description: 'make = build the next video; publish = post the oldest long video now; short = post the next Short now'
         type: choice
-        options: [make, publish, short]
+        options: [make, publish, short, look]
         default: make
 
 permissions:
@@ -112,6 +110,36 @@ jobs:
         run: |
           rm -f .env
           bash scripts/commit_state.sh "state: video run ${{ github.run_id }}"
+
+  # contact sheets of the film in progress, without touching it
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'look'
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: runs
+          key: film2-look
+          restore-keys: film2-
+      - name: Sheets
+        run: |
+          pip install -q pillow
+          python - <<'PY'
+          import glob, os
+          from PIL import Image, ImageDraw
+          for d in glob.glob('runs/*/'):
+              F = sorted(glob.glob(d + 'cast_*.jpg')) + sorted(glob.glob(d + 'img*.jpg'))
+              for p in range(0, len(F), 24):
+                  S = Image.new('RGB', (4 * 640, 6 * 366))
+                  for i, f in enumerate(F[p:p + 24]):
+                      im = Image.open(f).convert('RGB'); im.thumbnail((640, 360)); S.paste(im, (i % 4 * 640, i // 4 * 366))
+                      ImageDraw.Draw(S).text((i % 4 * 640 + 8, i // 4 * 366 + 8), os.path.basename(f), fill=(255, 255, 0), stroke_width=2, stroke_fill=(0, 0, 0))
+                  os.makedirs('look', exist_ok=True); S.save(f'look/sheet{p // 24}.jpg', quality=85)
+          PY
+          cp runs/*/state.json look/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: { name: look, path: look, retention-days: 3 }
 
   publish:
     runs-on: ubuntu-latest
