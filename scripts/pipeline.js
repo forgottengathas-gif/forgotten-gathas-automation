@@ -183,11 +183,11 @@ async function step(r) {
     // 0. owner 2026-12-28: "as many shots as possible like a Disney/Hollywood film" → EVERY shot by Agnes Video 2.5 Flash (free offer), the ones the agent refuses once more
     if (env.AGNES_API_KEY && !s.agnesDone) {
       const make = (xs, seed) => { const jf = path.join(dir, 'agnes.json'); fs.writeFileSync(jf, JSON.stringify(xs.map(x => ({ ...job(x), prompt: cineOf(s.bible, x.h) }))));
-        try { execFileSync('python', [path.join(ROOT, 'scripts', 'agnes_clips.py'), jf, String(env.AGNES_MIN || 170), String(seed)], { stdio: 'inherit', timeout: 200 * 60e3, env: { ...process.env, AGNES_API_KEY: env.AGNES_API_KEY } }); } catch (e) { log('agnes:', String(e.message).slice(0, 140)); } };
+        try { execFileSync('python', [path.join(ROOT, 'scripts', 'agnes_clips.py'), jf, String(Math.max(10, Number(env.AGNES_MIN || 250) - (Date.now() - T0) / 60e3)), String(seed)], { stdio: 'inherit', timeout: 260 * 60e3, env: { ...process.env, AGNES_API_KEY: env.AGNES_API_KEY } }); } catch (e) { log('agnes:', String(e.message).slice(0, 140)); } };
       const missing = () => list.filter(x => !fs.existsSync(clipOf(x))); s.agnesRuns = (s.agnesRuns || 0) + 1; save(r);
       make([...missing().filter(x => x.x.speaker || x.n < 14), ...missing().filter(x => !(x.x.speaker || x.n < 14))], 6 + s.agnesRuns); await inspect();
       log(`agnes: ${list.length - missing().length}/${list.length} shots move, run ${s.agnesRuns}`);
-      if (missing().length > list.length * 0.04 && s.agnesRuns < 4) return 'waiting';
+      if (missing().length > list.length * 0.04 && s.agnesRuns < 8) return 'waiting';     // 2026-12-28: superb clips, but the free queue is mostly full (1 place in 55 min by day) → up to two days of knocking
       s.agnesDone = true; if (missing().length < list.length * 0.3) s.hfDone = s.cpuDone = true; save(r); if (Date.now() - T0 > 100 * 60e3) return 'waiting';
     }
     if (env.HF_TOKEN && !s.hfDone) {

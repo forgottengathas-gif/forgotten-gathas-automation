@@ -31,7 +31,7 @@ try:
                 v = api('/v1/videos', body); wait.append({'id': v.get('video_id') or v['id'], 'out': j['out'], 't': time.time(), 's': s}); k += 1; gap = 20; full = 0; print('accepted', os.path.basename(j['out']), flush=True)
             except urllib.error.HTTPError as e:
                 m = e.read().decode('utf8', 'ignore')[:260]
-                if e.code == 503 or 'queue' in m: gap = 7; full += 1; print('queue full', full, time.strftime('%H:%M'), flush=True) if full % 25 == 1 else None   # busy, not refused: knock again
+                if e.code == 503 or 'queue' in m: gap = 7 if wait else 4; full += 1; print('queue full', full, time.strftime('%H:%M'), flush=True) if full % 25 == 1 else None   # busy, not refused: knock again
                 elif e.code == 429: gap = min(300, gap + 20); print('asked too fast, gap', gap, m[:160], flush=True); bad += .5
                 elif e.code in (401, 402, 403): print('STOP: key or free offer refused:', e.code, m, flush=True); break
                 else: print('refused', os.path.basename(j['out']), e.code, m, flush=True); k += 1; bad += 1
