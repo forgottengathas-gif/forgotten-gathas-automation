@@ -270,7 +270,7 @@ async function step(r) {
       category: 'history', format: s.topic.format, seriesId: null, episode: null, seriesTitle: null,
       description: `${p.description}\n\nChapters\n${s.chapters.map(([t, n]) => `${t} ${n}`).join('\n')}\n\n` +
         `Music: ${s.music.join(', ')}.${s.mapUsed ? ' Map: Sentinel-2 cloudless 2016 by EOX (https://s2maps.eu), contains modified Copernicus Sentinel data 2016, CC BY 4.0. Heights: Terrain Tiles (Mapzen, USGS and others).' : ''}\n\nयह वीडियो ऐतिहासिक स्रोतों पर आधारित है; जहाँ इतिहासकारों में मतभेद है, ` +
-        `वहाँ बताया गया है। दृश्य AI से बने चित्र हैं (कलात्मक पुनर्निर्माण), असली तस्वीरें नहीं।`,
+        `वहाँ बताया गया है।`,
     };
     fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
     // DELIVERY=kit: video + upload kit in Drive "Forgotten Gathas Ready" instead of posting (owner switched back to auto-posting 2026-12-12)

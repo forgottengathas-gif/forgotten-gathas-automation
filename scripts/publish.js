@@ -70,6 +70,9 @@ if (!already?.id) {
   let meta = JSON.parse(fs.readFileSync(path.join(tmp, 'meta.json'), 'utf8'));
   // SEO agent (owner 2026-12-12): searched keywords → title, description, tags, hashtags; FB/IG reuse the result
   if (!meta.seo) { meta = await seoPack(meta); fs.writeFileSync(path.join(tmp, 'meta.json'), JSON.stringify(meta, null, 2)); }
+  // owner 2026-12-28: nothing about AI at the top or in the picture, only one small line at the very end of the description
+  const AI_LINE = 'दृश्य: AI की मदद से बने कलात्मक चित्रण।';
+  if (!meta.description.includes(AI_LINE)) meta.description = `${meta.description.trim()}\n\n${AI_LINE}`;
   // preflight on the downloaded copy
   const d = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(tmp, 'final.mp4')]).toString());
   if (Math.abs(d - meta.duration) > 3) throw new Error(`downloaded video length ${d} ≠ ${meta.duration}`);
@@ -122,7 +125,7 @@ if (false) {
   for (const k of ['reel.mp4', 'meta.json']) if (!fs.existsSync(path.join(tmp, k))) await download(files[k].id, path.join(tmp, k));
   const meta = JSON.parse(fs.readFileSync(path.join(tmp, 'meta.json'), 'utf8'));
   const hook = (meta.igCaption || meta.title).split('\n')[0].replace(/[🙏]/g, '').trim();
-  const desc = `${hook}\nhttps://youtu.be/${rec.id}`;
+  const desc = `${hook}\nhttps://youtu.be/${rec.id}\n\nदृश्य: AI की मदद से`;
   if (!rec.ytShort && String(env.YT_ENABLED).toLowerCase() === 'true') {
     try {
       const sv = await upload(path.join(tmp, 'reel.mp4'), { title: `${hook} #shorts`.slice(0, 100), description: desc, tags: meta.tags,

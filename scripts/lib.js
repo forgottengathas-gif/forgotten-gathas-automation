@@ -50,6 +50,9 @@ export async function httpJson(url, opts = {}, { tries = 3, timeoutMs = 120000 }
 }
 
 const GEMINI_TEXT = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash'];   // ~20 free calls a day EACH (2026-12-28: two more, before the weak ones)
+// owner 2026-12-28: "the script must come from a good, strong model". All free strong models wrote the same scene: gemini-4-helium won clearly
+// (concrete, right Hindi, says "शायद" where nobody knows; gemini-3-flash invented numbers, intellect-4 and particle-1 were flat). It thinks for minutes → streamed.
+export const GEMINI_TOP = ['gemini-4-helium', 'gemini-4-hydrogen'];
 // owner 2026-11-13: a free 2nd tier before the weak lite model (no free DeepSeek on OpenRouter that day)
 const OPENROUTER_TEXT = ['nvidia/nemotron-3-ultra-550b-a55b:free', 'google/gemma-4-31b-it:free'];
 const GEMINI_LITE = ['gemini-3.1-flash-lite'];
@@ -105,6 +108,21 @@ async function geminiJson(model, prompt, { temperature, system, attempt, timeout
   return d.candidates?.[0]?.content?.parts?.map(p => p.text).join('');
 }
 
+// the big thinkers: answer as a stream (Node gives up on a silent answer after 5 minutes), several knocks when the door is full (503)
+async function geminiStream(model, prompt, { temperature, system, attempt }) {
+  for (let k = 0; ; k++) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, { method: 'POST', signal: AbortSignal.timeout(15 * 60e3),
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+      body: JSON.stringify({ ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: attempt ? 0.4 : temperature, responseMimeType: 'application/json' } }) });
+    if (r.status === 503 && k < 6) { await r.text(); await sleep(20000 + 10000 * k); continue; }
+    if (!r.ok) { const t = await r.text(); throw new Error(`HTTP ${r.status}: ${t.slice(0, 200)}${/PerDay/.test(t) ? ' [daily quota]' : ''}`); }
+    let buf = '', out = ''; const dec = new TextDecoder(), take = l => { if (l.startsWith('data:')) { try { for (const p of JSON.parse(l.slice(5)).candidates?.[0]?.content?.parts || []) if (!p.thought) out += p.text || ''; } catch {} } };
+    for await (const c of r.body) { buf += dec.decode(c, { stream: true }); const L = buf.split(/\r?\n/); buf = L.pop(); L.forEach(take); }
+    take(buf); return out;
+  }
+}
+
 async function chatJson(url, key, model, prompt, { temperature, system }, extra = {}) {
   const d = await httpJson(url, {
     method: 'POST',
@@ -120,10 +138,11 @@ async function chatJson(url, key, model, prompt, { temperature, system }, extra 
 // order: Gemini flash → OpenRouter free (Nemotron Ultra, Gemma 4) → Gemini lite → Groq
 // strong: only the good Hindi writers. 2026-12-28: a full script written by flash-lite + corrected by gpt-oss-20b was unusable
 // (every chapter began again, broken Hindi) → better no script today than a bad one; e.wait tells the pipeline to try next run.
-async function aiJsonOnce(prompt, { check = x => x, temperature = 0.9, system, strong = false, timeoutMs } = {}) {
+async function aiJsonOnce(prompt, { check = x => x, temperature = 0.9, system, strong = false, top = false, timeoutMs } = {}) {
   const errors = [];
   const tiers = [
-    ...GEMINI_TEXT.map(m => [m, a => geminiJson(m, prompt, { temperature, system, attempt: a, timeoutMs })]),
+    ...(strong ? GEMINI_TOP.map(m => [m, a => geminiStream(m, prompt, { temperature, system, attempt: a })]) : []),
+    ...(top ? [] : GEMINI_TEXT).map(m => [m, a => geminiJson(m, prompt, { temperature, system, attempt: a, timeoutMs })]),
     ...(strong ? [] : [
     ...(env.OPENROUTER_API_KEY ? OPENROUTER_TEXT.map(m => [m, () => chatJson('https://openrouter.ai/api/v1/chat/completions', env.OPENROUTER_API_KEY, m, prompt, { temperature, system })]) : []),
     ...GEMINI_LITE.map(m => [m, a => geminiJson(m, prompt, { temperature, system, attempt: a })]),

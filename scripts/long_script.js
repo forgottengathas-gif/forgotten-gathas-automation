@@ -34,7 +34,7 @@ function normScenes(d) {
   return { ...d, scenes };
 }
 
-export async function outline(topic) {
+export async function outline(topic, top = false) {
   const minutes = Math.round(TARGET / 135);
   const chapters = Math.max(5, Math.round(TARGET / 300));
   const { data } = await aiJson(
@@ -49,7 +49,7 @@ export async function outline(topic) {
     `saffron turban with a pearl string, steel chainmail over a red angarkha); only clothes that really existed in that century and region"}],` +
     `"cold_open":"the first 30 seconds","chapters":[{"name":"short Hindi chapter title","beats":["..."],` +
     `"key_facts":["specific documented fact with date/number"],"cliffhanger":"how it ends","mood":"music mood: suspense | war | epic | sad"}],"ending":"final image + last line idea"}`,
-    { strong: true, timeoutMs: 160000, check: d => { if (!d.chapters?.length || !d.characters?.length) throw new Error('no chapters'); return d; }, temperature: 0.8 },
+    { strong: true, top, timeoutMs: 160000, check: d => { if (!d.chapters?.length || !d.characters?.length) throw new Error('no chapters'); return d; }, temperature: 0.8 },
   );
   return data;
 }
@@ -95,7 +95,7 @@ const normFilm = n => d => {
 };
 const FILM_SHAPE = `{"chapters":[{"name":"short Hindi chapter title (the first one is the cold open)","mood":"suspense | war | epic | sad",${SCENE_SHAPE}}]}`;
 
-async function writeFilm(topic, plan) {
+async function writeFilm(topic, plan, top = false) {
   const n = plan.chapters.length, need = normFilm(Math.max(3, n));
   const ask = `${NARRATOR}\n\nVideo: ${topic.topic}\nEra: ${plan.era}\nPlan: ${JSON.stringify(plan)}\n\n` +
     `Write the COMPLETE narration of this film in Hindi, from the first word to the last, as ONE continuous story: first the cold open, then the ${n} chapters. ` +
@@ -109,7 +109,7 @@ async function writeFilm(topic, plan) {
     `ENDING: ${plan.ending}; pay off the cold open, one line why this gatha matters today, one short last line asking which forgotten gatha to tell next.\n` +
     `Grammar must be perfect natural Hindi, correct gender and tense, every sentence complete.\nReturn JSON ${FILM_SHAPE}`;
   const o = { strong: true, timeoutMs: 280000 };
-  let { data, model } = await aiJson(ask, { ...o, check: need, temperature: 0.9 });
+  let { data, model } = await aiJson(ask, { ...o, top, check: need, temperature: 0.9 });
   for (let pass = 0; pass < 2; pass++) {
     const f = faults(data, plan.characters);
     log(`film draft ${pass + 1} by ${model}: ${words(data.flatMap(c => c.scenes.map(s => s.text)).join(' '))} words, ${data.flatMap(c => c.scenes).filter(s => s.speaker).length} spoken, ${f.length} faults`);
@@ -196,9 +196,12 @@ export async function writeLongScript(topic, cacheFile, ctx = {}) {
   const cache = (() => { try { return JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch { return {}; } })();
   const keep = () => cacheFile && fs.writeFileSync(cacheFile, JSON.stringify(cache));
   log('look bible + outline…');
-  const plan = cache.plan || (cache.plan = await outline(topic));
+  // plan and first draft belong to the strongest writer; only after 6 runs without him (1.5 days) may the next best write it
+  if (cache.v !== 2) { for (const k of Object.keys(cache)) delete cache[k]; cache.v = 2; cache.tries = 0; keep(); }
+  const top = cache.tries < 6; if (!cache.chapters) { cache.tries++; keep(); }
+  const plan = cache.plan || (cache.plan = await outline(topic, top));
   keep();
-  const chapters = cache.chapters || (cache.chapters = await writeFilm(topic, plan));
+  const chapters = cache.chapters || (cache.chapters = await writeFilm(topic, plan, top));
   keep();
   // fact-check, then put each correction back into the narrator's own voice
   if (!cache.factChecked) {

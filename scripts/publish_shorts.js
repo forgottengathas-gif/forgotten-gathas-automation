@@ -52,12 +52,12 @@ try {
   seoHash = [...new Set((sn.description || '').match(/#[^\s#]+/g) || [])].filter(h => !/shorts/i.test(h)).slice(0, 3);
 } catch { /* defaults below */ }
 const tags = ['#shorts', ...seoHash, '#इतिहास', '#historyinhindi', '#forgottengathas'].filter((x, i, a) => a.indexOf(x) === i).join(' ');
-const caption = `${m.title}\n\nपूरी गाथा देखिए YouTube पर: Forgotten Gathas (@forgottengathas)\n\n${tags}`;
+const caption = `${m.title}\n\nपूरी गाथा देखिए YouTube पर: Forgotten Gathas (@forgottengathas)\n\n${tags}\n\nदृश्य: AI की मदद से`;
 
 if (on('YT_ENABLED') && !p.ytShort) {
   try {
     const v = await upload(local, { title: `${m.title} #shorts`.slice(0, 100), privacy: 'public', categoryId: '27',
-      description: `${m.title}\n\nपूरी गाथा यहाँ देखिए: ${link}\n\n${tags}`, tags: [...seoTags, 'इतिहास', 'history in hindi', 'indian history', 'shorts'],
+      description: `${m.title}\n\nपूरी गाथा यहाँ देखिए: ${link}\n\n${tags}\n\nदृश्य: AI की मदद से`, tags: [...seoTags, 'इतिहास', 'history in hindi', 'indian history', 'shorts'],
       synthetic: String(env.YT_SYNTHETIC ?? 'true').toLowerCase() === 'true' });
     await mark({ ytShort: v.id }); log('YOUTUBE SHORT https://youtube.com/shorts/' + v.id);
   } catch (e) { log('youtube short failed:', e.message.slice(0, 200)); }
