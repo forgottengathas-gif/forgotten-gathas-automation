@@ -10,7 +10,7 @@ def api(path, body=None):
     r = urllib.request.Request(B + path, json.dumps(body).encode() if body else None, {'Authorization': 'Bearer ' + K, 'Content-Type': 'application/json', 'User-Agent': 'curl/8'})
     return json.load(urllib.request.urlopen(r, timeout=90))
 if gh('release', 'view', TAG, ok=False).returncode: gh('release', 'create', TAG, '--prerelease', '--title', 'Frames (temporary)', '--notes', 'Start pictures for moving shots, removed after use.')
-wait, done, bad, k, gap, last, named, sent, full = [], 0, 0, 0, 62, 0, [], {}, 0
+wait, done, bad, k, gap, last, named, sent, full = [], 0, 0, 0, 20, 0, [], {}, 0
 def finish(w, v):
     global done
     urllib.request.urlretrieve(v['url'], w['out'] + '.part'); os.replace(w['out'] + '.part', w['out']); done += 1; print('clip', os.path.basename(w['out']), w['s'], 's film,', round(time.time() - w['t']), 's', flush=True)
@@ -28,20 +28,22 @@ try:
             if j.get('audio'): body.update(mode='reference', images=[pic], audios=[put(j['audio'], j['out'], 'a')], aspect_ratio='16:9')
             else: body.update(mode='keyframe', first_frame=pic)
             try:
-                v = api('/v1/videos', body); wait.append({'id': v.get('video_id') or v['id'], 'out': j['out'], 't': time.time(), 's': s}); k += 1; gap = 62; full = 0
+                v = api('/v1/videos', body); wait.append({'id': v.get('video_id') or v['id'], 'out': j['out'], 't': time.time(), 's': s}); k += 1; gap = 20; full = 0; print('accepted', os.path.basename(j['out']), flush=True)
             except urllib.error.HTTPError as e:
                 m = e.read().decode('utf8', 'ignore')[:260]
-                if e.code == 503 or 'queue' in m: gap = 25; full += 1; print('queue full', full, flush=True) if full % 5 == 1 else None   # busy, not refused: knock again
+                if e.code == 503 or 'queue' in m: gap = 7; full += 1; print('queue full', full, time.strftime('%H:%M'), flush=True) if full % 25 == 1 else None   # busy, not refused: knock again
                 elif e.code == 429: gap = min(300, gap + 20); print('asked too fast, gap', gap, m[:160], flush=True); bad += .5
                 elif e.code in (401, 402, 403): print('STOP: key or free offer refused:', e.code, m, flush=True); break
                 else: print('refused', os.path.basename(j['out']), e.code, m, flush=True); k += 1; bad += 1
             except Exception as e: print('no answer', str(e)[:100], flush=True); bad += .5
         for w in wait[:]:
+            if time.time() - w.get('seen', w['t']) < 40: continue      # 20 questions a minute are allowed for everything together
+            w['seen'] = time.time()
             try: v = api(f"/agnesapi?video_id={w['id']}&model_name={M}")
             except Exception as e: v = {'status': 'busy'}
             if v.get('status') == 'completed' and v.get('url'): wait.remove(w); bad = max(0, bad - 1); finish(w, v)
             elif v.get('status') == 'failed' or time.time() - w['t'] > 1500: wait.remove(w); bad += 1; print('failed', os.path.basename(w['out']), str(v.get('error'))[:200], flush=True)
-        time.sleep(6)
+        time.sleep(3)
 finally:
     for n in named: gh('release', 'delete-asset', TAG, n, '-y', ok=False)
 print(done, 'of', len(J), 'clips by Agnes')
