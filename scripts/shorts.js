@@ -22,7 +22,8 @@ export async function writeShorts(s, shots, count) {
   const pics = shots.filter(x => !x.h.host && !x.h.line).map(x => `${x.n}: ${[(x.h.who || []).join('+'), x.h.others, x.h.doing].filter(Boolean).join(', ').slice(0, 150)}`).join('\n');
   const { data } = await aiJson(`${NARRATOR}\n\nWrite ${count} different YouTube Shorts in Hindi from the facts of this history film (use only these facts):\n${facts}\n\n` +
     `Each Short is a COMPLETE small story of its own (nobody has seen the film): line 1 = one concrete fact that sounds impossible, max 10 words, no greeting, no question; ` +
-    `line 2 = the open question; then ONE person or ONE moment told step by step with rising tension; the last line gives the answer, a punch, and leads back into line 1. ` +
+    `line 2 = the open question with क्या, क्यों or कैसे, about exactly that fact; then ONE person or ONE moment told step by step with rising tension, "लेकिन" and "इसलिए" between the steps; ` +
+    `in the middle a turn that makes the obvious answer wrong and opens a second small question; the answer comes only in the last two lines, with a punch that leads back into line 1. ` +
     `9-11 lines of 6-11 words, 78-92 words together, spoken, short, concrete. Each Short about something else.\n` +
     `For every line choose the moving picture that shows it (number); don't use a number twice in one Short:\n${pics}\n` + rulesFor('shorts') +
     `Return JSON {"shorts":[{"title":"Hindi, max 70 chars, honest curiosity","hook":"max 5 Hindi words","lines":[{"text":"...","shot":12}]}]}`,
@@ -30,7 +31,9 @@ export async function writeShorts(s, shots, count) {
     const ok = new Set(shots.map(x => x.n));
     d.shorts = (d.shorts || []).filter(h => h.title && h.lines?.length >= 6 && !bannedHits(h.lines.map(l => l.text).join(' ')).length);
     for (const h of d.shorts) { const n = h.lines.reduce((a, l) => a + words(l.text).length, 0); if (n > 104 || n < 55) h.drop = true; h.lines.forEach(l => { l.shot = ok.has(Number(l.shot)) ? Number(l.shot) : shots[0].n; }); }
-    d.shorts = d.shorts.filter(h => !h.drop).slice(0, count);
+    d.shorts = d.shorts.filter(h => !h.drop);
+    const asks = d.shorts.filter(h => h.lines.slice(0, 3).some(l => /\?/.test(l.text))); if (asks.length) d.shorts = asks;   // the question must be open within the first three lines
+    d.shorts = d.shorts.slice(0, count);
     if (!d.shorts.length) throw new Error('no usable shorts'); return d; }, temperature: 0.75 });
   const fix = await aiJson(`Facts:\n${facts}\n\nCheck these Shorts. Any line, title or hook that says more than the facts → rewrite it honestly in the same length and voice.\n` +
     JSON.stringify(data.shorts.map((h, i) => ({ i, title: h.title, hook: h.hook, lines: h.lines.map(l => l.text) }))) + `\nReturn JSON {"shorts":[{"i":0,"title":"...","hook":"...","lines":["same number of lines"]}]}`,

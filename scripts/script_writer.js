@@ -20,8 +20,10 @@ time, never mention these words):
   style reveal of the subject.
 - Then the PROMISE: a cascade of 4-6 short curiosity questions the video will answer ("क्या सच में...? और फिर क्या
   हुआ उस दिन, जब तलवारें किताबों से टकराईं?"), then ONE line "आज की इस गाथा में हम जानेंगे..." style hand-off
-  (without the banned phrases), then straight into the story. Questions are allowed ONLY in this opening and at most 3
-  more in the whole rest of the video.
+  (without the banned phrases), then straight into the story.
+- CURIOSITY NEVER STOPS (owner 2026-12-28): the listener must always be waiting for an answer. Use the plain human questions
+  क्या, क्यों, कैसे, कौन, कहाँ all through the story, each about ONE concrete thing just seen ("लेकिन इतना पत्थर गया कहाँ?",
+  "राजा ने यह रास्ता क्यों चुना?"), and answer each one with a fact after making the listener wait a little.
 - Wonder and pride: "आज से 800 साल पहले, जब न सीमेंट था न क्रेन, तब हमारे पूर्वजों ने..." — make the viewer feel
   the scale and the genius.
 - Then tell it as a STORY, not a textbook: the world before, the people and what each wanted, the stakes, rising
@@ -56,8 +58,8 @@ STYLE RULES:
   way (1910 = उन्नीस सौ दस, never "एक हज़ार नौ सौ दस").
 - Never use these phrases: ${BANNED.join('; ')}.
 - Vary how scenes open; don't start scenes with "फिर" or "तब" again and again.
-- Don't open every chapter with a rhetorical question ("क्या ... पाएगा?") or the same image (a flickering torch, a
-  messenger); at most 3 rhetorical questions in the whole video.`;
+- No empty questions ("क्या वे सफल हो पाएँगे?", "आख़िर आगे क्या हुआ?") and no question without an answer in the video; don't
+  open every chapter with a question or the same image (a flickering torch, a messenger).`;
 
 export const narratorFor = () => NARRATOR;
 

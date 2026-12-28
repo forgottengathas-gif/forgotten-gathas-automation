@@ -27,7 +27,10 @@ const TRUE = 'HONESTY: never put an opinion or sentence in the mouth of a named 
 // learned from the owner's reference "हनुमानगढ़ी का रहस्य" (2026-12-28, 1.5 lakh views in 2 days): the ORDER of telling, never its sentences
 const STORYTELLING = 'HOW THE STORY HOLDS THE VIEWER: (1) The opening is one contradiction nobody expects about the subject, then two or three concrete teasers from later in the film (a number, an unlikely person, a year of danger), then the one big question. ' +
   '(2) Go from wide to narrow: the city or land, then the one place or person in it, then the strange detail which raises the first WHY. ' +
-  '(3) Every chapter answers the question the chapter before left open and ends by opening the next one, in a plain statement of what is still unexplained (a real question mark at most 3 times after the opening). ' +
+  '(3) CURIOSITY CHAIN: before one question is answered the next one is already open, so there is never a moment where nothing is unknown. Every chapter answers the question the chapter before left open and its last scene opens the next one. ' +
+  'In every chapter after the opening the narrator asks 1 or 2 real, short questions with क्या / क्यों / कैसे / कौन / कहाँ, over the whole film all kinds, with कैसे and क्यों most often, each about one concrete thing just seen; let 2-5 scenes pass (a wrong guess, an obstacle, a clue) before the answer comes. ' +
+  'Never two questions in neighbouring scenes, never an empty one ("आगे क्या हुआ?"), never a question the film does not answer. ' +
+  'TOOLS, mix them: a clue shown before it is understood; the obvious explanation which turns out wrong; a clock or limit running out; a decision with something to lose; "लेकिन" or "इसलिए" between events, never "और फिर"; the surprising fact at the END of the sentence; a small detail early that matters later; after a tense scene one calm human one. ' +
   '(4) Keep belief and record apart, in this order: first the legend told warmly as a scene, then one line saying it is a belief, then what documents really show. That honesty is a strength, never a lecture. ' +
   '(5) Change the kind of chapter each time: belief, politics, a human story, how the building works, daily life, conflict, today. ' +
   '(6) The strongest teaser of the opening is paid off only in the last third. (7) The last minute returns to the first picture with a new meaning. ' +
@@ -92,7 +95,17 @@ export function faults(chapters, characters = []) {
   // the same stock words again and again
   for (const [w, max] of [['गूँज', 4], ['पसीन', 3], ['धूल', 5], ['पूर्वज', 2], ['सीना', 2], ['सीने', 2], ['तपस्या', 1], ['प्रमाण', 2], ['अडिग', 1], ['अद्भुत', 2], ['विशाल', 5]]) {
     const n = all.filter(x => plainText(x.s.text).includes(plainText(w))).length; if (n > max) out.push(`"${w}…" is used in ${n} scenes, at most ${max}`); }
-  const q = all.filter(x => x.ci > 0 && !x.s.speaker && /\?/.test(x.s.text)).length; if (q > 4) out.push(`${q} rhetorical questions after the opening, at most 3`);
+  // owner 2026-12-28: क्या, क्यों, कैसे all through the film (the first film had not one question after its opening)
+  const asks = all.filter(x => x.ci > 0 && !x.s.speaker && /\?/.test(x.s.text));
+  for (let ci = 1; ci < chapters.length; ci++) {
+    const n = asks.filter(x => x.ci === ci).length;
+    if (!n && ci < chapters.length - 1) out.push(`chapter ${ci} "${chapters[ci].name}" has no question of the narrator: open one concrete क्या / क्यों / कैसे and answer it 2-5 scenes later`);
+    if (n > 3) out.push(`chapter ${ci} asks ${n} questions, at most 2`);
+  }
+  for (const x of asks) if (asks.some(y => y.ci === x.ci && y.si === x.si + 1)) out.push(`[${x.id}] and the next scene both ask a question: keep one`);
+  const kinds = w => all.filter(x => !x.s.speaker && /\?/.test(x.s.text) && x.s.text.includes(w)).length;
+  for (const w of ['कैसे', 'क्यों']) if (chapters.length > 4 && kinds(w) < 2) out.push(`only ${kinds(w)} questions with "${w}" in the film, at least 2`);
+  for (const x of all) if (/(आगे|फिर) क्या (हुआ|होगा)\s*\?|सफल हो (पाए|सके)/.test(x.s.text)) out.push(`[${x.id}] empty question: ask about one concrete thing`);
   if (new Set(all.map(x => x.s.speaker).filter(Boolean)).size > 6) out.push('more than 6 different speakers: at most 5');
   if (all.filter(x => x.s.speaker).length < Math.min(4, chapters.length - 1)) out.push('too few spoken lines: people of the story must talk');
   return out;
@@ -137,6 +150,37 @@ async function writeFilm(topic, plan, top = false) {
   for (const x of left.map(t => t.match(/^\[(\d+)\.(\d+)\] says the same/)).filter(Boolean).reverse()) if (data[x[1]].scenes.length > 3) data[x[1]].scenes.splice(x[2], 1);
   log('film script ready, faults left:', faults(data, plan.characters).join(' | ').slice(0, 400) || 'none');
   return data;
+}
+
+// The impatient viewer (owner 2026-12-28: "the audience must stay to know what happens next"): one strong model watches the
+// film and says where it would leave and which question is never answered, then the script doctor repairs exactly that.
+// No new facts here: every number in the new text must already stand in the old one.
+const digits = t => new Set((String(t).replace(/(\d),(?=\d)/g, '$1').match(/\d+/g) || []));
+export async function sharpen(chapters, characters = [], { cache = {}, keep = () => {} } = {}) {
+  const need = d => {
+    const n = normFilm(chapters.length)(d);
+    const had = digits(JSON.stringify(chapters.map(c => c.scenes.map(s => s.text)))), now = digits(n.map(c => c.scenes.map(s => s.text).join(' ')).join(' '));
+    const extra = [...now].filter(x => !had.has(x)); if (extra.length) throw new Error('new numbers: ' + extra.join(','));
+    const a = words(chapters.flatMap(c => c.scenes.map(s => s.text)).join(' ')), b = words(n.flatMap(c => c.scenes.map(s => s.text)).join(' '));
+    if (b < a * 0.85 || b > a * 1.2) throw new Error(`length ${a} → ${b} words`);
+    return n;
+  };
+  const listing = chapters.map((c, ci) => `## ${ci} ${c.name}\n` + c.scenes.map((s, si) => `[${ci}.${si}] ${s.speaker ? s.speaker + ': ' : ''}${s.text}`).join('\n')).join('\n');
+  const see = cache.viewer || (cache.viewer = (await aiJson(`You are an impatient young Hindi viewer on YouTube with the thumb on the next video. Watch this history film scene by scene:\n${listing}\n\n` +
+    `Be hard and exact. After each scene: is there something you badly want to know? Return JSON {"leaves":[{"id":"1.4","why":"why you would leave here, English, 12 words"}] (the 6-12 weakest places),` +
+    `"unanswered":["a question the film opened and never answered"],"flat_endings":[2],"gold":[{"id":"3.5","hide":"a surprising fact told too early or too plainly, and which question should be asked before it"}] (3-8)}`,
+  { strong: true, timeoutMs: 200000, temperature: 0.5, check: d => { if (!Array.isArray(d.leaves)) throw new Error('no verdict'); return d; } })).data); keep();
+  const before = faults(chapters, characters);
+  const e = await aiJson(`${NARRATOR}\n\n${STORYTELLING}\n${TRUE}\n${SPEAK}\n\nYou are the script doctor. The script below is true and checked, but a test viewer would leave at some places. ` +
+    `Repair it so that nobody can stop watching: open concrete questions before the surprising facts, delay the answers a little, end every chapter on something still unexplained. ` +
+    `NEVER add a fact, number, name, date, place or quote that is not in the script. Keep the chapters, their order, all spoken lines with their speakers, all labels, the opening and the length. Keep every strong scene word for word.\n` +
+    `TEST VIEWER: ${JSON.stringify(see)}\nCHECKER:\n- ${before.join('\n- ') || 'none'}\nSCRIPT: ${JSON.stringify({ chapters })}\nReturn the COMPLETE script as JSON ${FILM_SHAPE}`,
+  { strong: true, timeoutMs: 280000, temperature: 0.7, check: need });
+  const after = faults(e.data, characters);
+  log(`curiosity pass by ${e.model}: ${see.leaves.length} weak places, faults ${before.length} → ${after.length}`);
+  if (after.length > before.length + 1) return chapters;
+  e.data.forEach(c => { c.model = e.model; });
+  return e.data;
 }
 
 // Fact-check (2026-11-13): Google Search grounding is not free on our key (quota 0) and one Groq browser_search call
@@ -210,8 +254,14 @@ export async function writeLongScript(topic, cacheFile, ctx = {}) {
   const top = cache.tries < 6; if (!cache.chapters) { cache.tries++; keep(); }
   const plan = cache.plan || (cache.plan = await outline(topic, top));
   keep();
-  const chapters = cache.chapters || (cache.chapters = await writeFilm(topic, plan, top));
+  let chapters = cache.chapters || (cache.chapters = await writeFilm(topic, plan, top));
   keep();
+  // busy models → next run goes on from here; the film never goes out without this pass unless it failed in 4 runs
+  if (!cache.sharp) {
+    cache.sharpTries = (cache.sharpTries || 0) + 1; keep();
+    try { chapters = cache.chapters = await sharpen(chapters, plan.characters, { cache, keep }); } catch (e) { if (cache.sharpTries < 4) { e.wait = true; throw e; } log('curiosity pass given up:', e.message.slice(0, 160)); }
+    cache.sharp = true; keep();
+  }
   // fact-check, then put each correction back into the narrator's own voice
   if (!cache.factChecked) {
     log('fact-check…');

@@ -62,6 +62,16 @@ async function step(r) {
   // every shot of the film in order, with its files
   const shots = () => { let k = 0; return scenes().flatMap((x, i) => (x.shots || []).map((h, j) => ({ h, i, j, x, n: k, img: path.join(dir, `img${n3(k)}.jpg`), mot: path.join(dir, `mot${n3(k++)}.mp4`) }))); };
 
+  // a script gone over by hand (state/scripts/<run id>.json) replaces the machine's text; cast and places stay, everything that hangs on the words is made again
+  const hand = rj(path.join(STATE, 'scripts', s.id + '.json'), null);
+  if (hand && s.script && s.scriptV !== hand.v && ['direct', 'voice', 'images', 'motion'].includes(s.stage)) {
+    log('script improved by hand, version', hand.v, '→ shots, pictures and voice are made again');
+    s.script.chapters = hand.chapters; s.scriptV = hand.v; s.stage = 'direct'; if (s.dirV !== 2) s.bible = null;
+    for (const k of ['chunks', 'ttsModel', 'voiceSeconds', 'agnesRuns']) delete s[k];
+    for (const f of fs.readdirSync(dir)) if (/^(chunk|cut|vo|say|img|mot)\d/.test(f) || /^(agnes|hf|cpu)\.json$/.test(f)) fs.rmSync(path.join(dir, f));
+    wj(path.join(dir, 'script.json'), s.script); save(r);
+  }
+
   if (s.stage === 'script') {
     log('writing script:', s.topic.topic);
     try { s.script = await writeLongScript(s.topic, path.join(dir, 'script_parts.json'), { words: WORDS }); }
