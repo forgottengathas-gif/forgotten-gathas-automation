@@ -79,7 +79,7 @@ export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'fi
         try { if (!fs.existsSync(gf)) { const half = gf.replace('_graphic.mp4', '_half.mp4'); execFileSync('python', [path.join(ROOT, 'graphics', 'shot.py'), `${h.graphic.page}.html`, new URLSearchParams(h.graphic.q || {}).toString(), (g.n / FPS + 0.1).toFixed(2), half], { stdio: 'inherit', timeout: 600000 }); fs.renameSync(half, gf); } h.clip = gf; }
         catch (e) { log('graphic failed, the picture is shown instead:', String(e.message).slice(0, 120)); } }
       let clip = h.clip && fs.existsSync(h.clip) ? h.clip : null;
-      if (clip && dur(clip) * 1.3 < g.n / FPS) clip = null;
+      if (clip && dur(clip) * 1.6 < g.n / FPS) clip = null;      // up to 1.6x slower with real in-between pictures still looks clean (2026-12-29)
       if (!clip && h.alive && fs.existsSync(h.alive) && dur(h.alive) * 1.25 >= g.n / FPS) { clip = h.alive; g.still = true; }     // living picture, already made by the clip machines
       if (!clip) { clip = path.join(T, `${g.name}_still.mp4`); if (!fs.existsSync(clip)) still.push({ img: h.still, out: clip, seconds: g.n / FPS + 0.1, move: segs.length }); }
       g.clip = clip; segs.push(g);
@@ -93,7 +93,7 @@ export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'fi
     g.out = path.join(T, `${g.name}.mp4`); g.wav = path.join(T, `${g.name}_a.wav`);
     const need = g.n / FPS, have = dur(g.clip), slow = Math.max(1, need / (have - 0.09));
     // one gentle grade for all clips: soft contrast, a breath of grain, so AI clips and stills sit together
-    const base = `[0:v]setpts=${slow.toFixed(4)}*(PTS-STARTPTS),${slow > 1.04 ? 'minterpolate=fps=24:mi_mode=blend,' : ''}fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},` +
+    const base = `[0:v]setpts=${slow.toFixed(4)}*(PTS-STARTPTS),${slow > 1.2 && !g.still ? 'minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,' : slow > 1.04 ? 'minterpolate=fps=24:mi_mode=blend,' : ''}fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},` +
       `${g.clip.endsWith('_graphic.mp4') || fs.existsSync(g.clip + '.graded') ? 'null' : gradeOf(g.clip, g.h.host ? 'host' : g.p.s.mood)},noise=alls=4:allf=t,setsar=1[b]`;
     const gold = g.title || g.label, raw = gold ? g.out.replace(/\.mp4$/, '_b.mp4') : g.out;
     // REUSE=1 (film put together again after a few clips were taken out): a cut that is newer than its clip and exactly as long is kept
