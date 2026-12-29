@@ -7,8 +7,10 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT, env, log, tts, TTS_MODELS, fluxRaw } from './lib.js';
 import { makeThumb } from './thumb.js';
-import { makeBible, makeShots, castPortraits, paintShot, promptOf, motionOf, calmMotionOf, STRIKE as STRIKES, NOBODY, cineOf, thumbPrompt, castByName } from './director.js';
-import { checkThumb, checkClip, note } from './eye.js';
+import { makeBigThumb } from './thumb_big.js';
+import { EMOJI } from './emoji.js';
+import { makeBible, makeShots, castPortraits, paintShot, promptOf, motionOf, calmMotionOf, STRIKE as STRIKES, NOBODY, cineOf, subjectPrompt, castByName } from './director.js';
+import { checkSubject, checkClip, note } from './eye.js';
 import { sayLine, talkClips } from './talk.js';
 import { renderFilm, dur } from './film.js';
 import { musicBed } from './music.js';
@@ -186,14 +188,15 @@ async function step(r) {
     if (!fs.existsSync(bg)) {
       const hero = castByName(s.bible, s.script.pack.thumb_hero) || s.bible.cast[0];
       try {
+        // 2026-12-29 (owner): hero cut out of the approved portrait + the real subject in bright daylight behind (thumb_big.js); up to 4 tries, the best stays
         let best = null;
-        for (let t = 0; t < 5 && !(best?.score === 0); t++) {     // the thumbnail decides the click: up to 5 tries, the best one stays
+        for (let t = 0; t < 4 && !(best?.score === 0); t++) {
           const f = path.join(dir, `thumb_try${t}.jpg`);
-          await fluxRaw(thumbPrompt(s.bible, hero, s.script.pack.thumb_subject || s.bible.places[0].look), f, { width: 1344, height: 768, refs: [hero.ref] });
-          const v = await checkThumb(f, hero, s.bible); note(`thumbnail try ${t + 1}`, v);
+          await fluxRaw(subjectPrompt(s.bible, s.script.pack.thumb_subject || s.bible.places[0].look), f, { width: 1344, height: 768 });
+          const v = await checkSubject(f, s.script.pack.thumb_subject || s.bible.places[0].look, s.bible); note(`thumbnail try ${t + 1}`, v);
           if (!best || v.score < best.score) best = { ...v, f };
         }
-        fs.copyFileSync(best.f, bg); s.thumbLow = best.low;
+        fs.copyFileSync(best.f, bg); s.thumbHero = hero.ref; s.thumbX = best.x;
       }
       catch (e) { if (quota(e)) { save(r); return 'waiting'; } throw e; }
     }
@@ -280,7 +283,12 @@ async function step(r) {
   }
   if (s.stage === 'thumb') {
     const n = rj(path.join(STATE, 'topics.json'), []).length;   // colours and style rotate: never twice the same
-    makeThumb(path.join(dir, 'thumb_bg.jpg'), path.join(dir, 'thumb.jpg'), s.script.pack.thumb_text, n % 3 === 2 ? 'B' : 'A', { n, low: s.thumbLow ?? true });
+const bgF = path.join(dir, 'thumb_bg.jpg'), outF = path.join(dir, 'thumb.jpg');
+    try {
+      if (!s.thumbHero) throw new Error('old-style picture');
+      execFileSync('python', ['-I', path.join(ROOT, 'scripts', 'cutout.py'), s.thumbHero, path.join(dir, 'thumb_hero.png')], { stdio: 'inherit', timeout: 600000 });
+      makeBigThumb(bgF, path.join(dir, 'thumb_hero.png'), outF, s.script.pack.thumb_text, n, { sx: s.thumbX || .5, emoji: EMOJI.includes(s.script.pack.thumb_emoji) ? s.script.pack.thumb_emoji : 'think' });
+    } catch (e) { log('big thumbnail not possible, clean one instead:', e.message.slice(0, 160)); makeThumb(bgF, outF, s.script.pack.thumb_text, 'A', { n, low: s.thumbLow ?? true }); }   // never the brush (owner 2026-12-29)
     s.stage = 'render'; save(r);
   }
   if (s.stage === 'render') {

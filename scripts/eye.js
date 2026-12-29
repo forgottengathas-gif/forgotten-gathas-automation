@@ -97,6 +97,15 @@ export async function checkThumb(file, hero, bible) {
   const low = !(Number(d.brow_y) >= 34);      // eyes high in the picture → the letters go to the bottom (2026-12-29: they lay over the king's eyes)
   return { ok: !bad.length, low, score: bad.length * 2, bad, problems: (d.problems || []).slice(0, 4) };
 }
+// the subject picture behind the cut-out hero
+export async function checkSubject(file, subject, bible) {
+  const r = await look(`This picture is the background of a YouTube thumbnail about ${bible.era}, ${bible.place}. It must show: ${subject}. Return JSON {"shows_it":bool (a viewer knows at a glance what it is),"era_ok":bool (nothing modern),` +
+    `"bright":bool (daylight, not gloomy),"no_writing":bool,"clean":bool (no melted or doubled parts),"x":0-100 (horizontal middle of the main subject, 0 = left edge),"problems":["short"]}`, [file],
+  d => { if (typeof d.shows_it !== 'boolean') throw new Error('bad reply'); return d; });
+  if (!r) return { score: 1, x: .5, bad: [], problems: ['not checked'] };
+  const d = r.data, bad = ['shows_it', 'era_ok', 'bright', 'no_writing', 'clean'].filter(k => d[k] === false);
+  return { ok: !bad.length, score: bad.length * 2, bad, x: Math.min(.68, Math.max(.36, (Number(d.x) || 50) / 100)), problems: (d.problems || []).slice(0, 4) };
+}
 // a moving clip must stay whole: 2026-12-28 a hammer melted in the second half of a fast swing. Returns how many seconds are good.
 export async function checkClip(file) {
   const len = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' })), S = [0, 1].map(k => `${file}.${k}.jpg`);

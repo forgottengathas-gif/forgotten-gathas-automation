@@ -7,7 +7,7 @@ runs:
       shell: bash
       run: |
         sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-        pip install -q numpy pillow faster-whisper opencv-python-headless transformers playwright gradio_client
+        pip install -q numpy pillow faster-whisper opencv-python-headless transformers playwright gradio_client onnxruntime rembg
         pip install -q torch --index-url https://download.pytorch.org/whl/cpu
         ffmpeg -version | head -1
         which google-chrome
@@ -18,9 +18,11 @@ runs:
           ~/.cache/huggingface
           ~/.cache/realesr-general-x4v3.pth
           ~/.cache/terrain
+          ~/.u2net
           ~/musetalk
           ~/musetalk-venv
-        key: models-3
+        key: models-4
+        restore-keys: models-3
     - name: Lip mover (first run only)
       shell: bash
       run: bash scripts/setup_lips.sh

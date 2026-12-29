@@ -287,8 +287,8 @@ export async function writeLongScript(topic, cacheFile, ctx = {}) {
     `(it must stay our own wording; never a competitor's title). Look bible: ${JSON.stringify(plan.characters)}\n` +
     `Script: ${all.slice(0, 7000)}\n` + rulesFor('title') +
     `Return JSON {"title":"max 80 chars, Hindi in Devanagari, honest curiosity hook about what really happened, at most ` +
-    `one emoji","thumb_text":"one huge line for the thumbnail in TWO parts split by |, max 22 characters together, best as a question people type: ` +
-    `e.g. लाल किला | कैसे बना?  or  पानीपत | क्यों हारे?","thumb_hero":"name of the ONE person of the look bible whose face sells this video",` +
+    `one emoji","thumb_text":"the thumbnail words in TWO parts split by |. Part 1 names the SUBJECT so that everybody knows what the video is about (max 16 characters). Part 2 is a curiosity question ` +
+    `with क्या, क्यों or कैसे about the most surprising TRUE thing in the video (max 28 characters). E.g. एलोरा का मंदिर | पहाड़ से आख़िर कैसे निकला?  or  पानीपत का युद्ध | जीतकर भी क्यों हारे?","thumb_emoji":"the face that fits the question: think (wondering how/why) | shock (unbelievable) | sad (loss, betrayal) | angry (war, revenge)","thumb_hero":"name of the ONE person of the look bible whose face sells this video",` +
     `"thumb_subject":"in ENGLISH: the thing the video is about seen behind that face (building, army, ship, city...) in its most dramatic state, 25 words",` +
     `"description":"2 short paragraphs in Hindi about the video without spoiling the ending, then one line inviting ` +
     `viewers to comment which gatha we should tell next","tags":["12-15 tags, Hindi and English (e.g. इतिहास, ` +
@@ -306,10 +306,10 @@ export async function verifyPack(pack, script) {
     `Script of a Hindi history video:\n${script.slice(0, 9000)}\n\nProposed YouTube title: "${pack.title}"\nThumbnail text: "${pack.thumb_text}"\n` +
     `Check every claim in the title and thumbnail text against the script and real history. Curiosity is fine, ` +
     `invented or exaggerated events are not. Return JSON {"title_ok":true/false,"thumb_ok":true/false,` +
-    `"title":"the same title if ok, else an honest curiosity title in Hindi (Devanagari) max 80 chars","thumb_text":"same if ok, else an honest line in two parts split by |, max 22 characters","why":"short"}`,
+    `"title":"the same title if ok, else an honest curiosity title in Hindi (Devanagari) max 80 chars","thumb_text":"same if ok, else an honest question with क्या, क्यों or कैसे in two parts split by |: the subject's name | the question, max 44 characters together","why":"short"}`,
     { check: d => { if (!d.title) throw new Error('no verdict'); return d; }, temperature: 0.3 },
   );
   if (!data.title_ok) { log('title fixed:', pack.title, '→', data.title, `(${data.why})`); pack.title = data.title; }
-  if (!data.thumb_ok && data.thumb_text && data.thumb_text.length <= 26) { log('thumb text fixed:', pack.thumb_text, '→', data.thumb_text); pack.thumb_text = data.thumb_text; }
+  if (!data.thumb_ok && data.thumb_text && data.thumb_text.length <= 48) { log('thumb text fixed:', pack.thumb_text, '→', data.thumb_text); pack.thumb_text = data.thumb_text; }
   return pack;
 }

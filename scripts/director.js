@@ -274,6 +274,11 @@ export async function paintShot(bible, shot, file) {
 }
 
 // thumbnail picture: the hero's big bright face on one side, the thing the video is about on the other, empty sky on top for the text
+// the subject alone for the "big" thumbnail (2026-12-29): the hero is cut out and set in front of it
+export function subjectPrompt(bible, subject) {
+  return `${s(bible.era)}, ${s(bible.place)}. Photo-real wide establishing view, tack sharp, bright midday sun, rich true colours: ${s(subject)}. ` +
+    'The main subject stands large and complete slightly right of the middle, its top well inside the picture, with clear light blue sky as a wide band above it. No person near the camera. One single full-frame picture without any letters or signs.';
+}
 export function thumbPrompt(bible, hero, subject, side = 'left') {
   const o = side === 'left' ? 'right' : 'left';
   return `${s(bible.era)}, ${s(bible.place)}. Key art of a premium 3D animated feature film, tack sharp, bright warm golden light, rich colours. ` +
