@@ -131,7 +131,7 @@ export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'fi
     log(`mix: voice ${V} LUFS, music ${M} → ${(V - MUSIC_LU).toFixed(1)} LUFS`);
   } else g += '[key]anullsink;[sp]anull[x];';
   g += `[x]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=192000,alimiter=limit=0.66:attack=2:release=60:level=disabled,aresample=48000,atrim=0:${total.toFixed(3)}[a]`;
-  ff([...inp, '-filter_complex', g, '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+  ff([...inp, '-filter_complex', g, '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
     '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', final]);
   // lock 3 (owner 2026-12-28: "this mistake must never happen again"): a finished film with the TV-snow noise is never handed on
   const bad = hissIn(final); if (bad.length) { fs.renameSync(final, final + '.noisy'); throw new Error(`static noise in the finished film at ${JSON.stringify(bad)} s, not published`); }
