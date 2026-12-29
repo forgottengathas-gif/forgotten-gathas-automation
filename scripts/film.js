@@ -12,6 +12,7 @@ const FPS = 24, W = 1920, H = 1080;
 const MUSIC_LU = Number(process.env.MUSIC_LU ?? 11), AMB_LU = Number(process.env.AMB_LU ?? 19);
 const COL = 'setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv';
 const ff = args => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: ['ignore', 'inherit', 'inherit'] });
+const ffAll = (jobs, dir) => { if (!jobs.length) return; const f = path.join(dir, 'pool.json'); fs.writeFileSync(f, JSON.stringify(jobs)); execFileSync('python', ['-I', path.join(ROOT, 'scripts', 'pool.py'), f], { stdio: 'inherit' }); };
 export const dur = f => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString());
 export function lufs(f, ss = 0, t = 0) {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', ...(ss ? ['-ss', String(ss)] : []), ...(t ? ['-t', String(t)] : []), '-i', f, '-vn', '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -75,10 +76,11 @@ export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'fi
       const g = { h, p, n: f1 - f0, at: f0 / FPS, name: `s${String(p.i).padStart(3, '0')}_${k}` };
       // a code-made graphic (graphics/*.html) is drawn in exactly the length of its words
       if (h.graphic) { const gf = path.join(T, `${g.name}_graphic.mp4`);
-        try { if (!fs.existsSync(gf)) execFileSync('python', [path.join(ROOT, 'graphics', 'shot.py'), `${h.graphic.page}.html`, new URLSearchParams(h.graphic.q || {}).toString(), (g.n / FPS + 0.1).toFixed(2), gf], { stdio: 'inherit', timeout: 600000 }); h.clip = gf; }
+        try { if (!fs.existsSync(gf)) { const half = gf.replace('_graphic.mp4', '_half.mp4'); execFileSync('python', [path.join(ROOT, 'graphics', 'shot.py'), `${h.graphic.page}.html`, new URLSearchParams(h.graphic.q || {}).toString(), (g.n / FPS + 0.1).toFixed(2), half], { stdio: 'inherit', timeout: 600000 }); fs.renameSync(half, gf); } h.clip = gf; }
         catch (e) { log('graphic failed, the picture is shown instead:', String(e.message).slice(0, 120)); } }
       let clip = h.clip && fs.existsSync(h.clip) ? h.clip : null;
       if (clip && dur(clip) * 1.3 < g.n / FPS) clip = null;
+      if (!clip && h.alive && fs.existsSync(h.alive) && dur(h.alive) >= g.n / FPS) { clip = h.alive; g.still = true; }     // living picture, already made by the clip machines
       if (!clip) { clip = path.join(T, `${g.name}_still.mp4`); if (!fs.existsSync(clip)) still.push({ img: h.still, out: clip, seconds: g.n / FPS + 0.1, move: segs.length }); }
       g.clip = clip; segs.push(g);
     });
@@ -86,7 +88,7 @@ export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'fi
   if (still.length) { const jf = path.join(T, 'still.json'); fs.writeFileSync(jf, JSON.stringify(still));
     execFileSync('python', ['-I', path.join(ROOT, 'scripts', 'still_anim.py'), jf], { stdio: 'inherit' }); }
   fewLabels(segs, total);
-  const golds = [];
+  const golds = [], cuts = [];
   for (const g of segs) {
     g.out = path.join(T, `${g.name}.mp4`); g.wav = path.join(T, `${g.name}_a.wav`);
     const need = g.n / FPS, have = dur(g.clip), slow = Math.max(1, need / (have - 0.09));
@@ -94,7 +96,7 @@ export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'fi
     const base = `[0:v]setpts=${slow.toFixed(4)}*(PTS-STARTPTS),${slow > 1.04 ? 'minterpolate=fps=24:mi_mode=blend,' : ''}fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},` +
       `${g.clip.endsWith('_graphic.mp4') ? 'null' : gradeOf(g.clip, g.h.host ? 'host' : g.p.s.mood)},noise=alls=4:allf=t,setsar=1[b]`;
     const gold = g.title || g.label, raw = gold ? g.out.replace(/\.mp4$/, '_b.mp4') : g.out;
-    ff(['-i', g.clip, '-filter_complex', base.replace(/\[b\]$/, '') + `,trim=end_frame=${g.n},setpts=PTS-STARTPTS,format=yuv420p,${COL}[v]`, '-map', '[v]', '-frames:v', String(g.n), '-r', String(FPS),
+    cuts.push(['-i', g.clip, '-filter_complex', base.replace(/\[b\]$/, '') + `,trim=end_frame=${g.n},setpts=PTS-STARTPTS,format=yuv420p,${COL}[v]`, '-map', '[v]', '-frames:v', String(g.n), '-r', String(FPS),
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-an', raw]);
     if (gold) {
       const [a, b] = g.title ? g.title.split('|').map(x => x.trim()) : [g.label, ''], png = path.join(T, `${g.name}_g.png`), sub = b ? path.join(T, `${g.name}_h.png`) : null;
@@ -109,6 +111,7 @@ export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'fi
       ff(['-i', g.clip, '-vn', '-af', `${nz}aresample=48000,${talk ? 'highpass=f=70,' : `atempo=${(1 / Math.min(slow, 2)).toFixed(4)},highpass=f=90,`}volume=${gain.toFixed(1)}dB,apad,atrim=0:${need.toFixed(4)},afade=t=in:d=0.08,afade=t=out:st=${Math.max(0, need - 0.15).toFixed(3)}:d=0.15`, '-ac', '2', g.wav]);
     } else ff(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', need.toFixed(4), g.wav]);
   }
+  ffAll(cuts, T);
   if (golds.length) { const jf = path.join(T, 'gold.json'); fs.writeFileSync(jf, JSON.stringify(golds));
     execFileSync('python', ['-I', path.join(ROOT, 'scripts', 'gold_title.py'), jf], { stdio: 'inherit' }); }
   fs.writeFileSync(path.join(T, 'v.txt'), segs.map(g => `file '${path.resolve(g.out).replace(/\\/g, '/')}'`).join('\n'));
@@ -128,9 +131,9 @@ export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'fi
     log(`mix: voice ${V} LUFS, music ${M} → ${(V - MUSIC_LU).toFixed(1)} LUFS`);
   } else g += '[key]anullsink;[sp]anull[x];';
   g += `[x]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=192000,alimiter=limit=0.66:attack=2:release=60:level=disabled,aresample=48000,atrim=0:${total.toFixed(3)}[a]`;
-  ff([...inp, '-filter_complex', g, '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+  ff([...inp, '-filter_complex', g, '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
     '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', final]);
   // lock 3 (owner 2026-12-28: "this mistake must never happen again"): a finished film with the TV-snow noise is never handed on
   const bad = hissIn(final); if (bad.length) { fs.renameSync(final, final + '.noisy'); throw new Error(`static noise in the finished film at ${JSON.stringify(bad)} s, not published`); }
-  return { final, total, starts, shots: segs.map(x => ({ name: x.name, at: x.at, seconds: x.n / FPS, clip: !/_still/.test(x.clip) })) };
+  return { final, total, starts, shots: segs.map(x => ({ name: x.name, at: x.at, seconds: x.n / FPS, clip: !x.still && !/_still/.test(x.clip) })) };
 }

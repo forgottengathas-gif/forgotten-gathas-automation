@@ -159,7 +159,7 @@ const CROWD = [
   [/villager|people|crowd|devotee|pilgrim|woman|women|children|family/i, 'in overlapping knots: some walk and talk, one points, a mother pulls a child along, one carries a pot, one bows, some half out of the frame'],
   [/minister|noble|courtier|attendant|servant|priest|scribe|official/i, 'in twos and threes along the walls: some whisper with heads together, one writes, one carries a lamp past, one leans forward to hear']];
 // "others: empty" was painted as a crowd "around the place empty" (22 pictures of the first film, 2026-12-29)
-const NOBODY = /^\s*(empty|none|no ?one|nobody|no people|n\/?a|-)/i;
+export const NOBODY = /^\s*(empty|none|no ?one|nobody|no people|n\/?a|-)/i;
 const STONE = /(sculpt|carv|statue|relief|plinth|monolith)[^.]*\b(elephant|lion|bull|nandi|horse|deity|goddess|god|guardian|face)|\b(elephant|lion|bull|nandi|deity|goddess|guardian)s?\b[^.]*(sculpt|carv|statue|relief|plinth|temple|joint)/i;
 export function agnesPrompt(bible, shot, extra = '') {
   if (NOBODY.test(shot.others || '')) shot = { ...shot, others: '' };

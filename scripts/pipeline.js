@@ -7,7 +7,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT, env, log, tts, TTS_MODELS, fluxRaw } from './lib.js';
 import { makeThumb } from './thumb.js';
-import { makeBible, makeShots, castPortraits, paintShot, promptOf, motionOf, calmMotionOf, STRIKE as STRIKES, cineOf, thumbPrompt, castByName } from './director.js';
+import { makeBible, makeShots, castPortraits, paintShot, promptOf, motionOf, calmMotionOf, STRIKE as STRIKES, NOBODY, cineOf, thumbPrompt, castByName } from './director.js';
 import { checkThumb, checkClip, note } from './eye.js';
 import { sayLine, talkClips } from './talk.js';
 import { renderFilm, dur } from './film.js';
@@ -209,10 +209,11 @@ async function step(r) {
     // the checking agent looks at every moving clip: a melted tool or a third arm never reaches the film (cut before it, or the still picture)
     s.clipEye ||= {};
     const inspect = async () => { const out = [];
-      for (const x of list) { const f = clipOf(x); if (s.clipEye[x.n] === 'ok' || s.clipEye[x.n] === 'cut' || !fs.existsSync(f)) continue;
+      const todo = list.filter(x => s.clipEye[x.n] !== 'ok' && s.clipEye[x.n] !== 'cut' && fs.existsSync(clipOf(x)));
+      await Promise.all([0, 1, 2, 3].map(async () => { for (let x; (x = todo.shift());) { const f = clipOf(x);      // four at a time (2026-12-29)
         const v = await checkClip(f), need = (x.x.speaker ? secs(x) + 0.35 : secs(x)) / 1.25; s.clipEye[x.n] = v.ok ? 'ok' : v.good >= need ? 'cut' : 'out'; note(`clip ${x.n} (${s.clipEye[x.n]})`, v);
         if (!v.ok) { const old = f.replace(/\.mp4$/, '.bad.mp4'); fs.renameSync(f, old); if (v.good >= need) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', old, '-t', v.good.toFixed(3), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', '-c:a', 'aac', f]); else out.push(x); }
-        save(r); } return out; };
+        save(r); } })); return out; };
     // 2026-12-29 (owner: "बहुत slow काम हो रहा है"): the free film queue gives about ONE clip an hour, so all clips are made at the same time on many plain cloud
     // machines (job "clips" in video.yml), while one more machine knocks at the film queue for the strongest shots. This run only writes the list and checks what came back.
     if (process.env.GITHUB_ACTIONS && env.FARM !== 'false' && !s.farmDone) {
@@ -224,11 +225,15 @@ async function step(r) {
       const talk = x => !!x.x.speaker, hard = x => STRIKES.test(`${x.h.doing} ${x.h.action}`), first = xs => [...xs.filter(x => x.n < 14), ...xs.filter(x => x.n >= 14)];
       const missing = list.filter(x => !talk(x) && !fs.existsSync(clipOf(x))), round = s.farmRuns || 0;
       log(`moving shots: ${list.filter(x => fs.existsSync(clipOf(x))).length}/${list.length} (${Object.keys(s.best).length} from the film queue), rounds done ${round}`);
-      if (missing.length > list.length * 0.06 && round < Number(env.FARM_ROUNDS || 3)) {
+      if (missing.length > list.length * 0.06 && round < Number(env.FARM_ROUNDS || 1)) {
         const rest = list.filter(x => !s.best[x.n] && s.clipEye[x.n] !== undefined || !fs.existsSync(clipOf(x))), strong = [...rest.filter(talk), ...first(rest.filter(x => !talk(x) && hard(x))), ...first(rest.filter(x => !talk(x) && !hard(x)))];
-        wj(farm, { dir, seed: 7 + round, cpu: first(missing).map(x => ({ ...job(x), prompt: calmMotionOf(s.bible, x.h), seed: 7 + round * 10 })),
+        // owner 2026-12-29: "fast तरीका अपनाओ… चलता फिरता सीन कम भी हो तो भी चलेगा" → the opening and an even spread of people shots really move (2 per machine), every other shot is a living picture
+        const alive = x => (x.h.who?.length || x.h.others) && !NOBODY.test(x.h.others || ''), room = Number(env.FARM_CLIPS || 36), open = missing.filter(x => x.n < 14);
+        const spread = (xs, m) => m <= 0 ? [] : xs.length <= m ? xs : xs.filter((_, i) => Math.floor(i * m / xs.length) !== Math.floor((i - 1) * m / xs.length)), later = missing.filter(x => x.n >= 14 && alive(x));
+        const calm = spread(later.filter(x => !hard(x)), room - open.length), move = [...open, ...calm, ...spread(later.filter(hard), room - open.length - calm.length)];
+        wj(farm, { dir, seed: 7 + round, still: shots().filter(x => !fs.existsSync(clipOf(x))).map(x => ({ img: x.img, out: path.join(dir, `still${n3(x.n)}.mp4`), seconds: +(secs(x) + 0.6).toFixed(2), move: x.n })), cpu: move.map(x => ({ ...job(x), prompt: calmMotionOf(s.bible, x.h), seed: 7 + round * 10 })),
           agnes: strong.map(x => ({ ...job(x), prompt: cineOf(s.bible, x.h), out: path.join(inbox, path.basename(clipOf(x))) })) });
-        save(r); log(`list for the clip machines: ${missing.length} shots`); return 'waiting';
+        save(r); log(`list for the clip machines: ${move.length} moving of ${missing.length} open shots`); return 'waiting';
       }
       s.farmDone = s.agnesDone = s.hfDone = s.cpuDone = true; save(r);
     }
@@ -270,7 +275,7 @@ async function step(r) {
     const res = env.MOTION_KAGGLE !== 'true' ? 'next' : await motionStage(s, dir, jobs, () => save(r));
     if (res === 'waiting') { save(r); return 'waiting'; }
     await inspect();
-    talkClips(shots().filter(x => x.x.speaker).map(x => ({ img: x.img, wav: path.join(dir, `say${n3(x.i)}.wav`), out: x.mot, base: x.mot.replace(/\.mp4$/, '_base.mp4') })), dir);
+    talkClips(shots().filter(x => x.x.speaker).map(x => ({ img: x.img, wav: path.join(dir, `say${n3(x.i)}.wav`), out: x.mot, base: [x.mot.replace(/\.mp4$/, '_base.mp4'), path.join(dir, `still${n3(x.n)}.mp4`)].find(f => fs.existsSync(f)) })), dir);
     s.stage = 'thumb'; save(r);
   }
   if (s.stage === 'thumb') {
@@ -282,7 +287,7 @@ async function step(r) {
     const all = scenes(), list = shots(), title = s.script.pack.thumb_text;
     const lastOfOpen = all.filter(x => x.ci === 0 && !x.speaker).length ? all.findLastIndex(x => x.ci === 0 && !x.speaker) : -1;
     const film = all.map((x, i) => ({ mood: s.script.chapters[x.ci]?.mood, text: x.text, speaker: x.speaker, wav: x.speaker ? null : path.join(dir, `vo${n3(i)}.wav`),
-      shots: list.filter(y => y.i === i).map((y, k, a) => ({ graphic: y.h.graphic || null, host: !!y.h.host, clip: y.mot, still: y.img, label: k === 0 ? x.label : '', title: i === lastOfOpen && k === a.length - 1 ? title : null })) }))
+      shots: list.filter(y => y.i === i).map((y, k, a) => ({ graphic: y.h.graphic || null, host: !!y.h.host, clip: y.mot, still: y.img, alive: path.join(dir, `still${n3(y.n)}.mp4`), label: k === 0 ? x.label : '', title: i === lastOfOpen && k === a.length - 1 ? title : null })) }))
       .filter(x => x.wav || fs.existsSync(x.shots[0].clip));     // a spoken line without its clip is left out
     const kept = all.filter((x, i) => !x.speaker || fs.existsSync(list.find(y => y.i === i).mot));
     log('render', film.length, 'scenes,', list.length, 'shots');
@@ -310,6 +315,7 @@ async function step(r) {
     s.chapters = marks; s.duration = out.total; s.music = bed.names; s.filmShots = out.shots;
     s.sceneTimes = kept.map((x, i) => ({ text: x.text, speaker: x.speaker, start: out.starts[i], vo: (out.starts[i + 1] ?? out.total) - out.starts[i] }));
     s.stage = 'shorts'; save(r);
+    if (process.env.FILM_FIRST === '1') return 'film ready';      // the workflow hands the film over at once and then makes the Shorts
   }
   // 4 Shorts cut from this video, posted on the days without a new long video (asked 2026-11-01)
   if (s.stage === 'shorts') {
