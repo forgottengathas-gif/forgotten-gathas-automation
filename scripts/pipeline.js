@@ -45,7 +45,9 @@ function currentRun() {
   for (const d of dirs) { const s = rj(path.join(RUNS, d, 'state.json')); if (s.stage !== 'done') return { dir: path.join(RUNS, d), s }; }
   return null;
 }
-const save = r => wj(path.join(r.dir, 'state.json'), r.s);
+const save = r => { wj(path.join(r.dir, 'state.json'), r.s);
+  // where the film stands, for the owner's status page (state/ is committed after every run)
+  if (process.env.GITHUB_ACTIONS) try { wj(path.join(STATE, 'progress.json'), { run: r.s.id, stage: r.s.stage, title: r.s.script?.pack?.title || r.s.topic?.title || '', at: new Date().toISOString() }); } catch {} };
 
 const BUFFER = Number(env.BUFFER_TARGET || 4);   // ready videos to keep waiting in Drive
 
