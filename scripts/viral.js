@@ -36,9 +36,11 @@ export async function searched(format) {
   log('viral agent:', list.length, 'real searches for', format, '| top:', list.slice(0, 3).map(x => x.q).join(' / '));
   return list;
 }
+const ABOUT = /इतिहास|कहानी|मंदिर|मन्दिर|राजा|रानी|युद्ध|लड़ाई|किला|क़िला|गुफा|रहस्य|किसने|कब |कहाँ|कहां|क्यों|क्यूं|कैसे|कौन|निर्माण|history|story|temple|fort|king|queen|war|battle|cave|mystery|who |when |where |why |how |built/i;
 // tags + description lines for one finished video: what people type about exactly this subject
 export async function searchedFor(names) {
   const all = (await Promise.all(names.slice(0, 4).flatMap(n => [typed(n), typed(`${n} क`), typed(n, false)]))).flat();
-  return [...new Set(all)].filter(q => !BAD.test(q)).slice(0, 25);
+  // 2026-12-29: "एलोरा प्याज", "… शर्ट", "… मूवी" had come in: only the name itself or a search about history / the place counts
+  return [...new Set(all)].filter(q => !BAD.test(q) && (names.includes(q) || ABOUT.test(q))).slice(0, 25);
 }
 if (process.argv[1]?.endsWith('viral.js')) console.log((await searched(process.argv[2] || 'built')).slice(0, 25).map(x => `${x.rank} ${x.q}`).join('\n'));

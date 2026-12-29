@@ -68,7 +68,7 @@ async function step(r) {
   const hand = rj(path.join(STATE, 'scripts', s.id + '.json'), null);
   if (hand && s.script && s.scriptV !== hand.v && ['direct', 'voice', 'images', 'motion'].includes(s.stage)) {
     log('script improved by hand, version', hand.v, '→ shots, pictures and voice are made again');
-    s.script.chapters = hand.chapters; s.scriptV = hand.v; s.stage = 'direct'; if (s.dirV !== 2) s.bible = null;
+    s.script.chapters = hand.chapters; Object.assign(s.script.pack, hand.pack || {}); s.scriptV = hand.v; s.stage = 'direct'; if (s.dirV !== 2) s.bible = null;
     for (const k of ['chunks', 'ttsModel', 'voiceSeconds', 'agnesRuns']) delete s[k];
     for (const f of fs.readdirSync(dir)) if (/^(chunk|cut|vo|say|img|mot)\d/.test(f) || /^(agnes|hf|cpu)\.json$/.test(f)) fs.rmSync(path.join(dir, f));
     wj(path.join(dir, 'script.json'), s.script); save(r);

@@ -359,8 +359,10 @@ jobs:
       - name: Publish the oldest ready long video (YouTube + Facebook) + Drive cleanup
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
+          APPROVAL: ${{ vars.REQUIRE_APPROVAL }}      # switch: false = goes out by itself (owner 2026-12-29), true = waits for a star in Drive
         run: |
           printf '%s\n' "$ENV_FILE" | tr -d '\r' > .env
+          if [ -n "$APPROVAL" ]; then sed -i '/^REQUIRE_APPROVAL=/d' .env; echo "REQUIRE_APPROVAL=$APPROVAL" >> .env; fi
           node scripts/publish.js --force
           rm -f .env
       - name: Commit state
