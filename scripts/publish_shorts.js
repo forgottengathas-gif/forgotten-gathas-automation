@@ -12,7 +12,8 @@ import { upload, api } from './yt.js';
 import { publishFacebookReel, publishInstagramReel, publishFacebookStory, publishInstagramStory } from './social.js';
 import './token_check.js';   // a dead login fails the job, so GitHub sends an email
 
-const on = k => String(env[k]).toLowerCase() === 'true';
+// owner 2026-12-29: Facebook gets the FULL film (publish.js), Instagram the cut reels → Facebook Reels + Stories only with FB_REELS=true
+const on = k => String(env[k]).toLowerCase() === 'true' && (k !== 'FB_ENABLED' || String(env.FB_REELS).toLowerCase() === 'true');
 if (!on('YT_ENABLED') && !on('FB_ENABLED') && !on('IG_ENABLED')) { log('no platform enabled → no Shorts'); process.exit(0); }
 
 const pid = await folder(PUBLISHED);

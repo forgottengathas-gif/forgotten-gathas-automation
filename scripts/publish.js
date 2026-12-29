@@ -109,7 +109,11 @@ if (rec && !rec.fb && String(env.FB_ENABLED).toLowerCase() === 'true') {
   try {
     for (const k of ['final.mp4', 'thumb.jpg', 'meta.json']) if (files[k] && !fs.existsSync(path.join(tmp, k))) await download(files[k].id, path.join(tmp, k));
     const meta = JSON.parse(fs.readFileSync(path.join(tmp, 'meta.json'), 'utf8'));
-    rec.fb = await publishFacebookVideo(path.join(tmp, 'final.mp4'), path.join(tmp, 'thumb.jpg'), meta.title, meta.description);
+    // the film leaves Drive after this job, so a passing trouble at Facebook gets 3 tries (never after the publish call)
+    for (let t = 1; !rec.fb; t++) {
+      try { rec.fb = await publishFacebookVideo(path.join(tmp, 'final.mp4'), path.join(tmp, 'thumb.jpg'), meta.title, meta.description); }
+      catch (e) { if (t >= 3 || e.maybePosted || /"code":190/.test(e.message)) throw e; log(`facebook try ${t} failed, again in ${t} min:`, e.message.slice(0, 120)); await new Promise(r => setTimeout(r, t * 60000)); }
+    }
     log('FACEBOOK', rec.fb);
   } catch (e) { log('facebook failed:', e.message.slice(0, 200)); if (e.maybePosted) rec.fb = 'maybe-posted'; }
   const all = rj(uploadsFile, []); Object.assign(all.find(u => u.run === run), rec); wj(uploadsFile, all);
