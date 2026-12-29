@@ -78,10 +78,13 @@ export async function makeShorts(dir, s, shots, count = 4) {
         const have = clip ? dur(clip) : 0, slow = clip ? Math.max(1, (n / FPS) / (have - 0.09)) : 1;
         const v = `scale=3413:1920:flags=lanczos,crop=1080:1920:${Math.round(fx * 2333)}:0,`;
         ff([...(clip ? ['-i', clip] : ['-loop', '1', '-framerate', String(FPS), '-i', x.img]), '-vf', (clip ? `setpts=${slow.toFixed(4)}*(PTS-STARTPTS),fps=${FPS},` : '') + v +
-          (clip ? '' : `zoompan=z='1+0.0009*on':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=${FPS},`) + 'eq=contrast=1.05:saturation=1.05:brightness=-0.02,unsharp=5:5:0.4,setsar=1,format=yuv420p',
+          (clip ? '' : `zoompan=z='1+0.0009*on':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=${FPS},`) + 'eq=contrast=1.05:saturation=1.05:brightness=-0.02,unsharp=5:5:0.4,setsar=1,scale=out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
           '-frames:v', String(n), '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', seg]);
         segs.push(seg);
       });
+      // 2026-12-29: a still (full range) after a moving clip (tv range) restarted the filters and every later caption vanished → all pieces must be alike
+      const kinds = new Set(segs.map(f => execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=pix_fmt,color_range,color_space', '-of', 'csv=p=0', f]).toString().trim()));
+      if (kinds.size > 1) throw new Error('pieces differ: ' + [...kinds].join(' | '));
       fs.writeFileSync(path.join(T, 'v.txt'), segs.map(f => `file '${path.resolve(f).replace(/\\/g, '/')}'`).join('\n'));
       const bed = (await musicBed(path.join(T, 'bed.wav'), total + 1)).file, V = lufs(wav), gain = V - 11 - lufs(bed);
       const png = caps.map((c, j) => textPng(`<div class="c">${escHtml(c.text)}</div>`,
