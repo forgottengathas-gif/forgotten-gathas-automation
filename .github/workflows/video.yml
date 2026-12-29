@@ -24,7 +24,7 @@ on:
       mode:
         description: 'make = build the next video; publish = post the oldest long video now; short = post the next Short now'
         type: choice
-        options: [make, publish, short, look, try]
+        options: [make, publish, short, look, try, view]
         default: make
       from_run:
         description: 'make: take the finished clips of this earlier (stopped) run along'
@@ -272,6 +272,23 @@ jobs:
           cp runs/*/state.json runs/*/cast_*.jpg runs/*/host*.jpg look/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with: { name: look, path: look, retention-days: 3 }
+
+  # small copy of a finished film (from_run) to look at: the big file needs over an hour on a home line (2026-12-29)
+  view:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'view'
+    steps:
+      - uses: actions/cache/restore@v4
+        with: { path: runs, key: film2-view, restore-keys: 'film2-${{ inputs.from_run }}-b' }
+      - env: { GH_TOKEN: '${{ github.token }}', FROM: '${{ inputs.from_run }}' }
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          mkdir -p view && gh run download "$FROM" -R "$GITHUB_REPOSITORY" -n "film-$FROM" -D big
+          F=$(find big -name final.mp4 | head -1); ls -la "$F"; cp $(find big -name thumb.jpg | head -1) view/; cp runs/*/state.json view/ || true
+          ffmpeg -v error -i "$F" -vf scale=1280:720 -c:v libx264 -preset veryfast -b:v 1100k -maxrate 1800k -bufsize 3600k -c:a aac -b:a 128k -movflags +faststart view/view.mp4; ls -la view
+      - uses: actions/upload-artifact@v4
+        with: { name: view, path: view, retention-days: 5 }
 
   # a new wording on a few shots (topic = shot numbers) with the one spare machine, while the big run works
   try:
