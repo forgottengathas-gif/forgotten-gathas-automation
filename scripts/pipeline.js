@@ -231,7 +231,7 @@ async function step(r) {
         const alive = x => (x.h.who?.length || x.h.others) && !NOBODY.test(x.h.others || ''), room = Number(env.FARM_CLIPS || 36), open = missing.filter(x => x.n < 14);
         const spread = (xs, m) => m <= 0 ? [] : xs.length <= m ? xs : xs.filter((_, i) => Math.floor(i * m / xs.length) !== Math.floor((i - 1) * m / xs.length)), later = missing.filter(x => x.n >= 14 && alive(x));
         const calm = spread(later.filter(x => !hard(x)), room - open.length), move = [...open, ...calm, ...spread(later.filter(hard), room - open.length - calm.length)];
-        wj(farm, { dir, seed: 7 + round, still: shots().filter(x => !fs.existsSync(clipOf(x))).map(x => ({ img: x.img, out: path.join(dir, `still${n3(x.n)}.mp4`), seconds: +(secs(x) + 0.6).toFixed(2), move: x.n })), cpu: move.map(x => ({ ...job(x), prompt: calmMotionOf(s.bible, x.h), seed: 7 + round * 10 })),
+        wj(farm, { dir, seed: 7 + round, still: shots().filter(x => !fs.existsSync(clipOf(x))).map(x => ({ img: x.img, out: path.join(dir, `still${n3(x.n)}.mp4`), seconds: +(secs(x) + (x.n === shots().length - 1 ? 2.2 : 0.6)).toFixed(2), move: x.n })), cpu: move.map(x => ({ ...job(x), prompt: calmMotionOf(s.bible, x.h), seed: 7 + round * 10 })),
           agnes: strong.map(x => ({ ...job(x), prompt: cineOf(s.bible, x.h), out: path.join(inbox, path.basename(clipOf(x))) })) });
         save(r); log(`list for the clip machines: ${move.length} moving of ${missing.length} open shots`); return 'waiting';
       }

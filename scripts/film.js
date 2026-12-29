@@ -109,7 +109,7 @@ export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'fi
       const nz = hissIn(g.clip).map(([p, q]) => `volume=0:enable='between(t,${(p - 0.01).toFixed(3)},${(q + 0.01).toFixed(3)})',`).join(''); if (nz) log(`noise silenced in the clip ${g.name}`);
       const L = lufs(g.clip), gain = L < -60 ? -60 : Math.min(24, (talk ? V : V - AMB_LU) - L);
       ff(['-i', g.clip, '-vn', '-af', `${nz}aresample=48000,${talk ? 'highpass=f=70,' : `atempo=${(1 / Math.min(slow, 2)).toFixed(4)},highpass=f=90,`}volume=${gain.toFixed(1)}dB,apad,atrim=0:${need.toFixed(4)},afade=t=in:d=0.08,afade=t=out:st=${Math.max(0, need - 0.15).toFixed(3)}:d=0.15`, '-ac', '2', g.wav]);
-    } else ff(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', need.toFixed(4), g.wav]);
+    } else cuts.push(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', need.toFixed(4), g.wav]);
   }
   ffAll(cuts, T);
   if (golds.length) { const jf = path.join(T, 'gold.json'); fs.writeFileSync(jf, JSON.stringify(golds));
