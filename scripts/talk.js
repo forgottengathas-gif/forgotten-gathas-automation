@@ -32,7 +32,7 @@ export function talkClips(shots, dir) {
     execFileSync('python', ['-I', path.join(ROOT, 'scripts', 'still_anim.py'), jf], { stdio: 'inherit' }); }
   for (const x of todo) {
     const pad = x.out + '.pad.wav'; execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', x.wav, '-af', 'apad=pad_dur=0.35', pad]);
-    try { execFileSync(PY, [path.join(ROOT, 'scripts', 'lips.py'), x.clip, pad, x.out], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 900000, env: { ...process.env, MUSETALK: HOME } }); }
+    try { execFileSync(PY, [path.join(ROOT, 'scripts', 'lips.py'), x.clip, pad, x.out], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 2400000, env: { ...process.env, MUSETALK: HOME } }); }
     catch (e) { log('lips failed, voice only:', String(e.stderr || e.message).trim().slice(-160));
       execFileSync('ffmpeg', ['-v', 'error', '-y', '-stream_loop', '-1', '-i', x.clip, '-i', pad, '-map', '0:v', '-map', '1:a', '-shortest', '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', '-c:a', 'aac', x.out]); }
     fs.rmSync(pad, { force: true });

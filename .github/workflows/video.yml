@@ -24,7 +24,7 @@ on:
       mode:
         description: 'make = build the next video; publish = post the oldest long video now; short = post the next Short now'
         type: choice
-        options: [make, publish, short, look, try, view, parts]
+        options: [make, publish, short, look, try, view, parts, lips]
         default: make
       from_run:
         description: 'make: take the finished clips of this earlier (stopped) run along'
@@ -300,6 +300,28 @@ jobs:
         with: { path: runs, key: 'film2-${{ inputs.from_run }}', fail-on-cache-miss: true }
       - uses: actions/upload-artifact@v4
         with: { name: parts, path: runs, retention-days: 3 }
+
+  # one spoken line again (topic = "shot scene", both from 0) from the files of an earlier run (from_run)
+  lips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'lips'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: ./.github/actions/film-setup
+      - uses: actions/cache/restore@v4
+        with: { path: runs, key: 'film2-${{ inputs.from_run }}', fail-on-cache-miss: true }
+      - env: { WHAT: '${{ inputs.topic }}' }
+        run: |
+          D=$(ls -d runs/20*/ | sort | tail -1)
+          node --input-type=module -e 'import { talkClips } from "./scripts/talk.js"; const d = process.argv[1], [n, i] = process.argv[2].trim().split(" ").map(x => x.padStart(3, "0")); talkClips([{ img: d + "img" + n + ".jpg", wav: d + "say" + i + ".wav", out: d + "talk_" + n + ".mp4", base: d + "mot" + n + "_base.mp4" }], d);' "$D" "$WHAT"
+          mkdir -p out && cp "$D"talk_*.mp4 out/
+      - uses: actions/upload-artifact@v4
+        with: { name: lips, path: out, retention-days: 5 }
 
   # a new wording on a few shots (topic = shot numbers) with the one spare machine, while the big run works
   try:
