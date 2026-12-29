@@ -34,3 +34,4 @@ All assets are free and safe for commercial use.
 
 - Moving shots and start pictures: Agnes Video 2.5 Flash and Agnes Image 2.5 Flash (agnes-ai.com; their terms give the user the output, AI use is disclosed in the description)
 - Colour looks (assets/luts): our own, made by scripts/make_luts.py
+- Thumbnail emojis: drawn by ourselves (`scripts/emoji.js`), no outside licence.
