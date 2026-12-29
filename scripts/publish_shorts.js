@@ -83,12 +83,12 @@ if (f.appProperties.kind === 'short0.mp4') {
     try { await mark({ igStory: await publishInstagramStory(local) }); log('INSTAGRAM STORY'); } catch (e) { log('instagram story failed:', e.message.slice(0, 160)); if (e.maybePosted) await mark({ igStory: 'maybe-posted' }); }
   }
 }
-// done once every enabled platform has it (a failed platform is retried by the next run, at most 3 runs)
+// done once every enabled platform has it (a failed platform is retried by the next run, at most 12 runs ≈ 3 days, so a dead login can be renewed in time)
 const tries = Number(p.tries || 0) + 1;
 const done = ['YT_ENABLED:ytShort', 'FB_ENABLED:fbReel', 'IG_ENABLED:igReel'].every(x => { const [k, v] = x.split(':'); return !on(k) || p[v]; });
-await mark(done || tries >= 3 ? { postedShort: p.ytShort || p.fbReel || p.igReel || 'failed', postedAt: new Date().toISOString(), tries: String(tries) } : { tries: String(tries) });
+await mark(done || tries >= 12 ? { postedShort: p.ytShort || p.fbReel || p.igReel || 'failed', postedAt: new Date().toISOString(), tries: String(tries) } : { tries: String(tries) });
 // owner 2026-12-12: posted → gone from Drive at once (shorts.json goes with the last Short of that video)
-if (done || tries >= 3) {
+if (done || tries >= 12) {
   await remove(f.id);
   if (!mine.some(x => isShort(x) && x.id !== f.id && !x.appProperties.postedShort)) await remove(metaF.id);
   log('Short deleted from Drive after posting');
