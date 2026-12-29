@@ -96,7 +96,9 @@ export function renderFilm(scenes, dir, { music = null, musicFrom = 0, out = 'fi
     const base = `[0:v]setpts=${slow.toFixed(4)}*(PTS-STARTPTS),${slow > 1.04 ? 'minterpolate=fps=24:mi_mode=blend,' : ''}fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},` +
       `${g.clip.endsWith('_graphic.mp4') ? 'null' : gradeOf(g.clip, g.h.host ? 'host' : g.p.s.mood)},noise=alls=4:allf=t,setsar=1[b]`;
     const gold = g.title || g.label, raw = gold ? g.out.replace(/\.mp4$/, '_b.mp4') : g.out;
-    cuts.push(['-i', g.clip, '-filter_complex', base.replace(/\[b\]$/, '') + `,trim=end_frame=${g.n},setpts=PTS-STARTPTS,format=yuv420p,${COL}[v]`, '-map', '[v]', '-frames:v', String(g.n), '-r', String(FPS),
+    // REUSE=1 (film put together again after a few clips were taken out): a cut that is newer than its clip and exactly as long is kept
+    const kept = process.env.REUSE === '1' && fs.existsSync(raw) && fs.statSync(raw).mtimeMs > fs.statSync(g.clip).mtimeMs && Math.abs(dur(raw) - need) < 0.03;
+    if (!kept) cuts.push(['-i', g.clip, '-filter_complex', base.replace(/\[b\]$/, '') + `,trim=end_frame=${g.n},setpts=PTS-STARTPTS,format=yuv420p,${COL}[v]`, '-map', '[v]', '-frames:v', String(g.n), '-r', String(FPS),
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-an', raw]);
     if (gold) {
       const [a, b] = g.title ? g.title.split('|').map(x => x.trim()) : [g.label, ''], png = path.join(T, `${g.name}_g.png`), sub = b ? path.join(T, `${g.name}_h.png`) : null;

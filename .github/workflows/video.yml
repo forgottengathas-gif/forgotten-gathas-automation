@@ -29,6 +29,9 @@ on:
       from_run:
         description: 'make: take the finished clips of this earlier (stopped) run along'
         required: false
+      drop:
+        description: 'make: the finished film again without these moving clips (shot numbers from 0, e.g. 41,57)'
+        required: false
 
 permissions:
   contents: write
@@ -46,7 +49,7 @@ jobs:
     timeout-minutes: 300
     outputs:
       clips: ${{ steps.farm.outputs.clips }}
-    if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'make') || (github.event_name == 'schedule' && startsWith(github.event.schedule, '15 ') && vars.AUTO_POST == 'on')
+    if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'make') || (github.event_name == 'schedule' && startsWith(github.event.schedule, '15 ') && vars.AUTO_POST == 'on' && vars.HOLD_FILM != 'on')
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -72,8 +75,14 @@ jobs:
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
         run: printf '%s\n' "$ENV_FILE" | tr -d '\r' > .env
+      - name: Take bad clips out
+        if: inputs.drop != ''
+        env: { DROP: '${{ inputs.drop }}' }
+        run: node scripts/drop_clips.mjs "$DROP"
       - name: Pipeline
         env:
+          FILM_FIRST: ${{ (inputs.drop != '' || vars.HOLD_FILM == 'on') && '1' || '' }}
+          REUSE: ${{ inputs.drop != '' && '1' || '' }}
           TOPIC: ${{ inputs.topic }}
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry }}
           CHROME_PATH: /usr/bin/google-chrome
@@ -85,6 +94,10 @@ jobs:
           [ "$DRY" = "true" ] && set -- "$@" --dry
           [ -n "$TOPIC" ] && set -- "$@" --topic "$TOPIC"
           node scripts/pipeline.js "$@"
+      - name: Film again without the bad clips
+        if: inputs.drop != ''
+        uses: actions/upload-artifact@v4
+        with: { name: 'film-${{ github.run_id }}', path: "runs/*/final.mp4\nruns/*/thumb.jpg", if-no-files-found: ignore, retention-days: 7 }
       - name: Are clip machines needed?
         id: farm
         run: if [ -f runs/farm.json ]; then echo "clips=yes" >> "$GITHUB_OUTPUT"; fi
@@ -190,6 +203,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Shorts and Drive
+        if: vars.HOLD_FILM != 'on'      # on = the film is looked at first; its working files stay
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry }}
