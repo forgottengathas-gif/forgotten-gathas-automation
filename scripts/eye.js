@@ -92,10 +92,10 @@ export async function checkThumb(file, hero, bible) {
     `"brow_y":0-100 (height of the main person's eyebrows in picture 1, 0 = top edge, 100 = bottom edge),"problems":["short"]}`, [file, face, back],
   d => { if (typeof d.face_clean !== 'boolean') throw new Error('bad reply'); return d; });
   for (const f of [face, back]) fs.rmSync(f, { force: true });
-  if (!r) return { score: 1, bad: [], problems: ['not checked'] };
+  if (!r) return { score: 1, low: true, bad: [], problems: ['not checked'] };
   const d = r.data, bad = ['face_clean', 'eyes_ok', 'rank_ok', 'back_era_ok', 'no_writing'].filter(k => d[k] === false);
-  if (Number(d.brow_y) < 29) bad.push('letters_over_eyes');
-  return { ok: !bad.length, score: bad.length * 2, bad, problems: (d.problems || []).slice(0, 4) };
+  const low = !(Number(d.brow_y) >= 34);      // eyes high in the picture → the letters go to the bottom (2026-12-29: they lay over the king's eyes)
+  return { ok: !bad.length, low, score: bad.length * 2, bad, problems: (d.problems || []).slice(0, 4) };
 }
 // a moving clip must stay whole: 2026-12-28 a hammer melted in the second half of a fast swing. Returns how many seconds are good.
 export async function checkClip(file) {

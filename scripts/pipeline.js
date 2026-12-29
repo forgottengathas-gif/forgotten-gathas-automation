@@ -193,7 +193,7 @@ async function step(r) {
           const v = await checkThumb(f, hero, s.bible); note(`thumbnail try ${t + 1}`, v);
           if (!best || v.score < best.score) best = { ...v, f };
         }
-        fs.copyFileSync(best.f, bg);
+        fs.copyFileSync(best.f, bg); s.thumbLow = best.low;
       }
       catch (e) { if (quota(e)) { save(r); return 'waiting'; } throw e; }
     }
@@ -280,7 +280,7 @@ async function step(r) {
   }
   if (s.stage === 'thumb') {
     const n = rj(path.join(STATE, 'topics.json'), []).length;   // colours and style rotate: never twice the same
-    makeThumb(path.join(dir, 'thumb_bg.jpg'), path.join(dir, 'thumb.jpg'), s.script.pack.thumb_text, n % 3 === 2 ? 'B' : 'A', { n });
+    makeThumb(path.join(dir, 'thumb_bg.jpg'), path.join(dir, 'thumb.jpg'), s.script.pack.thumb_text, n % 3 === 2 ? 'B' : 'A', { n, low: s.thumbLow ?? true });
     s.stage = 'render'; save(r);
   }
   if (s.stage === 'render') {
