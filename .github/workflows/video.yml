@@ -24,7 +24,7 @@ on:
       mode:
         description: 'make = build the next video; publish = post the oldest long video now; short = post the next Short now'
         type: choice
-        options: [make, publish, short, look, try, view]
+        options: [make, publish, short, look, try, view, parts]
         default: make
       from_run:
         description: 'make: take the finished clips of this earlier (stopped) run along'
@@ -289,6 +289,17 @@ jobs:
           ffmpeg -v error -i "$F" -vf scale=1280:720 -c:v libx264 -preset veryfast -b:v 1100k -maxrate 1800k -bufsize 3600k -c:a aac -b:a 128k -movflags +faststart view/view.mp4; ls -la view
       - uses: actions/upload-artifact@v4
         with: { name: view, path: view, retention-days: 5 }
+
+  # the working files (voice, pictures) of an earlier run (from_run), to repair a finished film at home
+  parts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'parts'
+    steps:
+      - uses: actions/cache/restore@v4
+        with: { path: runs, key: 'film2-${{ inputs.from_run }}', fail-on-cache-miss: true }
+      - uses: actions/upload-artifact@v4
+        with: { name: parts, path: runs, retention-days: 3 }
 
   # a new wording on a few shots (topic = shot numbers) with the one spare machine, while the big run works
   try:
