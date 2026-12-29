@@ -206,9 +206,10 @@ export function cineOf(bible, shot) {
 }
 // the small model melts a hammer that is swung → there the people hold still for a breath and everything around them lives
 export const STRIKE = /hammer|chisel|mallet|\b(axe|sword|spear|bow|strik|swing|hit|carv|fight|tool|dig|pick)/i;
+// 2026-12-29: "the tools rest in their hands" made a raised arm come down and the hammer melted on the way → the arm and tool stay where the picture has them
 export function calmMotionOf(bible, shot) {
   if (shot.host || !STRIKE.test(`${shot.doing} ${shot.action}`)) return motionOf(bible, shot);
-  return motionOf(bible, { ...shot, doing: 'they pause for one breath, the tools rest quietly in their hands', moves: 'chests and shoulders rise and fall with heavy breathing, eyes move and blink, heads turn slowly, cloth and hair move in the wind, dust and light drift, people far behind keep walking' });
+  return motionOf(bible, { ...shot, doing: 'they hold still for one breath: every arm, hand and tool stays exactly where it is in the first frame, gripped firmly, a raised tool stays raised', moves: 'chests rise and fall with heavy breathing, eyes blink and look, heads turn a little, cloth and hair move in the wind, dust and light drift, people far behind keep walking' }).replace(', finish their movements with real effort', '');
 }
 export function motionOf(bible, shot) {
   if (NOBODY.test(shot.others || '')) shot = { ...shot, others: '' };

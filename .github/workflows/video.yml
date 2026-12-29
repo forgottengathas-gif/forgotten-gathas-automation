@@ -24,7 +24,7 @@ on:
       mode:
         description: 'make = build the next video; publish = post the oldest long video now; short = post the next Short now'
         type: choice
-        options: [make, publish, short, look]
+        options: [make, publish, short, look, try]
         default: make
 
 permissions:
@@ -124,6 +124,7 @@ jobs:
         if: matrix.k >= 1 && matrix.k <= 3
         env: { K: '${{ matrix.k }}' }
         run: |
+          date +%s > /tmp/began
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           python scripts/farm.py "$K" 18 90 1
       - uses: actions/upload-artifact@v4
@@ -136,7 +137,8 @@ jobs:
           K: ${{ matrix.k }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-          python scripts/farm.py "$K" 18 285
+          USED=$(( ( $(date +%s) - $(cat /tmp/began 2>/dev/null || date +%s) ) / 60 ))
+          python scripts/farm.py "$K" 18 $((300 - USED))
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'clips-${{ matrix.k }}', path: out, if-no-files-found: ignore, retention-days: 5 }
@@ -235,6 +237,27 @@ jobs:
           cp runs/*/state.json runs/*/cast_*.jpg runs/*/host*.jpg look/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with: { name: look, path: look, retention-days: 3 }
+
+  # a new wording on a few shots (topic = shot numbers) with the one spare machine, while the big run works
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'try'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: actions/cache/restore@v4
+        with: { path: runs, key: film2-try, restore-keys: film2- }
+      - name: Try
+        env: { SHOTS: '${{ inputs.topic }}' }
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          node scripts/try_shots.mjs "$SHOTS" 2
+          python scripts/cpu_clips.py jobs_try.json 180 9
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: try, path: out/*.mp4, if-no-files-found: ignore, retention-days: 3 }
 
   publish:
     runs-on: ubuntu-latest
