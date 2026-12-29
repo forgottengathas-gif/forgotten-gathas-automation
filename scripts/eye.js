@@ -103,7 +103,7 @@ export async function checkClip(file) {
   for (const k of [0, 1]) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', file, '-vf', `fps=${(8 / len).toFixed(4)},select='between(n,${k * 4},${k * 4 + 3})',scale=760:-2,tile=2x2`, '-frames:v', '1', S[k]]);
   const r = await look('These are 8 frames in time order from one short 3D animated film clip. Picture 1 = frames 1-4, picture 2 = frames 5-8 (each: top left, top right, bottom left, bottom right). Computer-made clips go wrong when a thing changes its shape or melts. ' +
     'Follow every tool, basket, weapon, hand, arm, leg and face from frame to frame and compare it with frame 1. Fast motion blur alone is fine. Return JSON {"seen":"what the tool or thing in the hands looks like in frame 1, frame 4, frame 6 and frame 8",' +
-    '"first_bad":0-8 (the first frame in which a tool changes shape, bends, splits, doubles, passes through a body or vanishes, a person gets extra or missing limbs, a face melts, or somebody appears from nowhere; 0 = none),"moves":bool (people really move),"problems":["short"]}', S,
+    '"first_bad":0-8 (the first frame in which a tool changes shape, bends, splits, doubles, passes through a body or vanishes, a person gets extra or missing limbs, a face melts, somebody appears from nowhere, a flash of a strange colour (bright blue or orange spot) shows up, or a modern thing like a phone appears in a hand, also at the edges and in the background; 0 = none),"moves":bool (people really move),"problems":["short"]}', S,
   d => { if (typeof d.first_bad !== 'number') throw new Error('bad reply'); return d; });
   for (const f of S) fs.rmSync(f, { force: true });
   if (!r) return { ok: true, good: len, problems: ['not checked'] };
