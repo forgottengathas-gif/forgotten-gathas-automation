@@ -30,12 +30,19 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: write      # the film starts its own next round
+
+# one film run at a time (planning → clip machines → putting together); everything else is free to run
+concurrency:
+  group: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'make') || (github.event_name == 'schedule' && startsWith(github.event.schedule, '15 '))) && 'film' || github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   video:
     runs-on: ubuntu-latest
     timeout-minutes: 300
-    concurrency: { group: make, cancel-in-progress: false }
+    outputs:
+      clips: ${{ steps.farm.outputs.clips }}
     if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'make') || (github.event_name == 'schedule' && startsWith(github.event.schedule, '15 ') && vars.AUTO_POST == 'on')
     steps:
       - uses: actions/checkout@v4
@@ -45,25 +52,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Tools
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-          pip install -q numpy pillow faster-whisper opencv-python-headless transformers playwright gradio_client
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          ffmpeg -version | head -1
-          which google-chrome
-      - name: Model cache (Whisper, depth, sharpening)
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/huggingface
-            ~/.cache/realesr-general-x4v3.pth
-            ~/.cache/terrain
-            ~/musetalk
-            ~/musetalk-venv
-          key: models-3
-      - name: Lip mover (first run only)
-        run: bash scripts/setup_lips.sh
+      - uses: ./.github/actions/film-setup
       - name: Restore work in progress
         uses: actions/cache/restore@v4
         with:
@@ -87,6 +76,9 @@ jobs:
           [ "$DRY" = "true" ] && set -- "$@" --dry
           [ -n "$TOPIC" ] && set -- "$@" --topic "$TOPIC"
           node scripts/pipeline.js "$@"
+      - name: Are clip machines needed?
+        id: farm
+        run: if [ -f runs/farm.json ]; then echo "clips=yes" >> "$GITHUB_OUTPUT"; fi
       - name: Save work in progress
         if: always()
         uses: actions/cache/save@v4
@@ -110,6 +102,99 @@ jobs:
         run: |
           rm -f .env
           bash scripts/commit_state.sh "state: video run ${{ github.run_id }}"
+
+  # all moving shots at the same time (2026-12-29): machine 0 knocks at the free film queue, 1-10 make clips themselves
+  clips:
+    needs: video
+    if: needs.video.outputs.clips == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: runs
+          key: film2-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - name: Make clips
+        env:
+          ENV_FILE: ${{ matrix.k == 0 && secrets.ENV_FILE || '' }}
+          GH_TOKEN: ${{ matrix.k == 0 && github.token || '' }}
+          K: ${{ matrix.k }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          python scripts/farm.py "$K" 10 285
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'clips-${{ matrix.k }}', path: out, if-no-files-found: ignore, retention-days: 5 }
+
+  # the clips come home: checked by the eye agent, then lips, thumbnail, film; or another round for the ones that failed
+  collect:
+    needs: [video, clips]
+    if: always() && needs.video.outputs.clips == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: ./.github/actions/film-setup
+      - uses: actions/cache/restore@v4
+        with:
+          path: runs
+          key: film2-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'clips-*', path: in, merge-multiple: true }
+      - name: Pipeline
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry }}
+          CHROME_PATH: /usr/bin/google-chrome
+          SOFT: '1'
+          FARM_BACK: '1'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' "$ENV_FILE" | tr -d '\r' > .env
+          D=$(python -c "import json; print(json.load(open('runs/farm.json'))['dir'])")
+          [ -d in ] && cp -r in/. "$D"/ ; ls "$D" | grep -c "^mot" || true
+          set -- run; [ "$DRY" = "true" ] && set -- "$@" --dry
+          node scripts/pipeline.js "$@"
+      - name: Save work in progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: runs
+          key: film2-${{ github.run_id }}-b
+      - name: Keep the finished video (7 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ github.run_id }}-b
+          path: |
+            runs/*/final.mp4
+            runs/*/short*.mp4
+            runs/*/thumb.jpg
+            runs/*/script.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Next round (at most 3, counted by the pipeline)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry || false }}
+        run: if [ -f runs/farm.json ]; then gh workflow run video.yml -R "$GITHUB_REPOSITORY" -f mode=make -f dry="$DRY"; fi
+      - name: Commit state
+        if: always()
+        run: |
+          rm -f .env
+          bash scripts/commit_state.sh "state: film run ${{ github.run_id }}"
 
   # contact sheets of the film in progress, without touching it
   look:
@@ -203,7 +288,7 @@ jobs:
 
   # a failure must reach the owner the same day (lesson 2026-12-27): one open issue, GitHub mails it to him
   alert:
-    needs: [video, publish, short]
+    needs: [video, collect, publish, short]
     if: failure()
     runs-on: ubuntu-latest
     steps:

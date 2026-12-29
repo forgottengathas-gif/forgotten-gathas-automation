@@ -7,7 +7,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT, env, log, tts, TTS_MODELS, fluxRaw } from './lib.js';
 import { makeThumb } from './thumb.js';
-import { makeBible, makeShots, castPortraits, paintShot, promptOf, motionOf, cineOf, thumbPrompt, castByName } from './director.js';
+import { makeBible, makeShots, castPortraits, paintShot, promptOf, motionOf, calmMotionOf, STRIKE as STRIKES, cineOf, thumbPrompt, castByName } from './director.js';
 import { checkThumb, checkClip, note } from './eye.js';
 import { sayLine, talkClips } from './talk.js';
 import { renderFilm, dur } from './film.js';
@@ -158,6 +158,15 @@ async function step(r) {
     for (const c of s.bible.cast) if (/chisel|mallet|hammer|scroll|plate/i.test(c.dress)) c.checked = false;
     s.eye = {}; s.picV = 2; save(r);
   }
+  // corrections by hand: state/redo/<run id>.json {v, places: [...], shots: {number: {changed fields}}} → only these pictures (and their clips) are made again
+  const redo = rj(path.join(STATE, 'redo', `${s.id}.json`), null);
+  if (redo && redo.v > (s.redoV || 0) && ['images', 'motion'].includes(s.stage)) {
+    for (const p of redo.places || []) { const old = s.bible.places.find(q => q.id === p.id); if (old) Object.assign(old, p); else s.bible.places.push(p); }
+    const all = shots(); let n = 0;
+    for (const [k, change] of Object.entries(redo.shots)) { const x = all[k]; if (!x) continue; Object.assign(x.x.shots[x.j], change); n++;
+      for (const f of [x.img, x.mot, x.mot.replace(/\.mp4$/, '_base.mp4')]) fs.rmSync(f, { force: true }); if (s.eye) delete s.eye[k]; if (s.clipEye) delete s.clipEye[k]; }
+    s.redoV = redo.v; s.stage = 'images'; save(r); log('corrections:', n, 'pictures are made again');
+  }
   if (s.stage === 'images') {
     const quota = e => e.quota || /4006|daily free|allocation/i.test(e.message);
     try { await castPortraits(s.bible, dir, () => save(r)); } catch (e) { save(r); if (quota(e)) { log('picture quota used up → continues next run'); return 'waiting'; } throw e; }
@@ -204,6 +213,25 @@ async function step(r) {
         const v = await checkClip(f), need = (x.x.speaker ? secs(x) + 0.35 : secs(x)) / 1.25; s.clipEye[x.n] = v.ok ? 'ok' : v.good >= need ? 'cut' : 'out'; note(`clip ${x.n} (${s.clipEye[x.n]})`, v);
         if (!v.ok) { const old = f.replace(/\.mp4$/, '.bad.mp4'); fs.renameSync(f, old); if (v.good >= need) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', old, '-t', v.good.toFixed(3), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', '-c:a', 'aac', f]); else out.push(x); }
         save(r); } return out; };
+    // 2026-12-29 (owner: "बहुत slow काम हो रहा है"): the free film queue gives about ONE clip an hour, so all clips are made at the same time on many plain cloud
+    // machines (job "clips" in video.yml), while one more machine knocks at the film queue for the strongest shots. This run only writes the list and checks what came back.
+    if (process.env.GITHUB_ACTIONS && env.FARM !== 'false' && !s.farmDone) {
+      const farm = path.join(ROOT, 'runs', 'farm.json'), inbox = path.join(dir, 'agnes'); fs.rmSync(farm, { force: true }); s.best ||= {};
+      if (process.env.FARM_BACK === '1') s.farmRuns = (s.farmRuns || 0) + 1;
+      await inspect();
+      for (const x of list) { const f = path.join(inbox, path.basename(clipOf(x))); if (!fs.existsSync(f)) continue;      // a film-queue clip replaces the simpler one only when it is clean
+        const v = await checkClip(f); note(`film clip ${x.n}`, v); if (v.ok) { fs.renameSync(f, clipOf(x)); s.best[x.n] = 1; s.clipEye[x.n] = 'ok'; } else fs.rmSync(f); save(r); }
+      const talk = x => !!x.x.speaker, hard = x => STRIKES.test(`${x.h.doing} ${x.h.action}`), first = xs => [...xs.filter(x => x.n < 14), ...xs.filter(x => x.n >= 14)];
+      const missing = list.filter(x => !talk(x) && !fs.existsSync(clipOf(x))), round = s.farmRuns || 0;
+      log(`moving shots: ${list.filter(x => fs.existsSync(clipOf(x))).length}/${list.length} (${Object.keys(s.best).length} from the film queue), rounds done ${round}`);
+      if (missing.length > list.length * 0.06 && round < Number(env.FARM_ROUNDS || 3)) {
+        const rest = list.filter(x => !s.best[x.n] && s.clipEye[x.n] !== undefined || !fs.existsSync(clipOf(x))), strong = [...rest.filter(talk), ...first(rest.filter(x => !talk(x) && hard(x))), ...first(rest.filter(x => !talk(x) && !hard(x)))];
+        wj(farm, { dir, seed: 7 + round, cpu: first(missing).map(x => ({ ...job(x), prompt: calmMotionOf(s.bible, x.h), seed: 7 + round * 10 })),
+          agnes: strong.map(x => ({ ...job(x), prompt: cineOf(s.bible, x.h), out: path.join(inbox, path.basename(clipOf(x))) })) });
+        save(r); log(`list for the clip machines: ${missing.length} shots`); return 'waiting';
+      }
+      s.farmDone = s.agnesDone = s.hfDone = s.cpuDone = true; save(r);
+    }
     // 0. owner 2026-12-28: "as many shots as possible like a Disney/Hollywood film" → EVERY shot by Agnes Video 2.5 Flash (free offer), the ones the agent refuses once more
     if (env.AGNES_API_KEY && !s.agnesDone) {
       const make = (xs, seed) => { const jf = path.join(dir, 'agnes.json'); fs.writeFileSync(jf, JSON.stringify(xs.map(x => ({ ...job(x), prompt: cineOf(s.bible, x.h) }))));

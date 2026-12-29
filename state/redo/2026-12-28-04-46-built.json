@@ -1,0 +1,70 @@
+{
+ "v": 1,
+ "why": "2026-12-29: scenes planned as empty were painted full of crowds, stone elephants looked alive, a glove and a leather bag in the 8th century",
+ "places": [
+  {
+   "id": "kailasa_now",
+   "look": "The finished Kailasa temple of Ellora as it stands today, bare dark grey weathered basalt: a free-standing many-storeyed Dravidian temple in the middle of a deep rectangular pit with sheer natural rock walls on three sides, a stepped pyramid tower of three richly carved tiers with rows of tiny pavilions under an eight-sided dome cap, pillared porches, a high base carried by a row of life-size stone elephants, and one tall square free-standing carved pillar beside it."
+  }
+ ],
+ "shots": {
+  "7": {
+   "action": "Crouched at the rocky drop, mukhya shilpi lets the coarse hemp rope with knots slide through his bare hands, his jaw tight, while yuva karigar steadies a long wooden measuring rod against the stone and watches the rope go down."
+  },
+  "83": {},
+  "84": {},
+  "88": {},
+  "95": {},
+  "104": {
+   "doing": "Three thick rectangular copper plates, strung together on one heavy copper ring that carries a round seal with the eagle Garuda, lie on a dark wooden table beside a small brass oil lamp.",
+   "action": "The lamp flame flickers and warm light slides slowly over the rectangular copper plates and the ring with its seal."
+  },
+  "106": {
+   "action": "mukhya_shilpi walks slowly into the wide white courtyard, stops, lets a small cotton bundle slide from his hand to the floor and stares up, mouth open, at the towering central shrine."
+  },
+  "109": {},
+  "110": {
+   "place": "kailasa_now"
+  },
+  "111": {
+   "others": "empty"
+  },
+  "112": {
+   "place": "kailasa_now"
+  },
+  "113": {
+   "place": "kailasa_now"
+  },
+  "117": {
+   "place": "kailasa_now"
+  },
+  "118": {
+   "place": "kailasa_now"
+  },
+  "119": {
+   "place": "kailasa_now"
+  },
+  "120": {
+   "place": "kailasa_now"
+  },
+  "125": {
+   "place": "kailasa_now"
+  },
+  "126": {
+   "place": "kailasa_now",
+   "doing": "The carved stone gateway of the temple in soft morning light, a band of sun moves over the worn threshold and the old carvings.",
+   "action": "Sunlight slides slowly over the carved doorway, dust floats in the beam, a pigeon flies up.",
+   "size": "medium"
+  },
+  "127": {
+   "place": "kailasa_now"
+  },
+  "128": {
+   "place": "kailasa_now"
+  },
+  "130": {},
+  "132": {
+   "place": "kailasa_now"
+  }
+ }
+}

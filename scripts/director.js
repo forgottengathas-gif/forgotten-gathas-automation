@@ -134,7 +134,7 @@ const SIZE = { 'very wide': 'Very wide establishing shot, people small in a huge
 
 export function wantsOf(bible, shot) {
   const who = castOf(bible, shot).map(c => c.name).join(' and ');
-  return [who, s(shot.others), s(shot.doing)].filter(Boolean).join(', ');
+  return [who, NOBODY.test(shot.others || '') ? '' : s(shot.others), s(shot.doing)].filter(Boolean).join(', ');
 }
 export function promptOf(bible, shot, extra = '') {
   if (shot.host) return [`Present day, ${HOST_PLACE}. Warm lamp light, dark corners.`, SIZE[shot.size] || SIZE.medium,
@@ -158,7 +158,11 @@ const CROWD = [
   [/labour|craftsm|worker|mason|carver|sculptor|smith|porter|builder/i, 'in overlapping knots, everybody deep in his own job: two lever a boulder with a pole, one squats and chisels, one climbs out of the trench under a basket, one wipes the sweat with his arm, one passes a tool down, others are only bent backs in the dust'],
   [/villager|people|crowd|devotee|pilgrim|woman|women|children|family/i, 'in overlapping knots: some walk and talk, one points, a mother pulls a child along, one carries a pot, one bows, some half out of the frame'],
   [/minister|noble|courtier|attendant|servant|priest|scribe|official/i, 'in twos and threes along the walls: some whisper with heads together, one writes, one carries a lamp past, one leans forward to hear']];
+// "others: empty" was painted as a crowd "around the place empty" (22 pictures of the first film, 2026-12-29)
+const NOBODY = /^\s*(empty|none|no ?one|nobody|no people|n\/?a|-)/i;
+const STONE = /(sculpt|carv|statue|relief|plinth|monolith)[^.]*\b(elephant|lion|bull|nandi|horse|deity|goddess|god|guardian|face)|\b(elephant|lion|bull|nandi|deity|goddess|guardian)s?\b[^.]*(sculpt|carv|statue|relief|plinth|temple|joint)/i;
 export function agnesPrompt(bible, shot, extra = '') {
+  if (NOBODY.test(shot.others || '')) shot = { ...shot, others: '' };
   if (shot.host) return promptOf(bible, shot, extra);
   const people = castOf(bible, shot).slice(0, 4).map(noTools), far = ['very wide'].includes(shot.size), hands = shot.size === 'close detail';
   const place = bible.places.find(p => p.id === shot.place)?.look || s(shot.place);
@@ -171,7 +175,8 @@ export function agnesPrompt(bible, shot, extra = '') {
     `${named(shot.action || shot.doing)}`, `${SIZE[shot.size] || SIZE.wide} ${far || hands ? '' : ANGLES[seed % ANGLES.length] + '.'}`,
     ...people.map((c, k) => `Image ${k + 1} only shows WHO the ${s(c.rank)} is: keep exactly this face, age, hair and clothes (${s(c.dress)}), but not the pose, not the look into the camera, not the dark background: here the body, the hands and the expression do what the action says, the eyes are on the work or on the other person.${far ? ' Small in the wide picture.' : ''}`),
     s(shot.others) ? `Around ${people.length ? 'them' : 'the place'} ${named(shot.others)}, ${busy}. Different ages, builds and heights, faces mostly turned away or hidden, cut off by the frame, by rock, smoke and dust; nobody stands idle, nobody forms a row, nobody looks at the camera.${ranks.length ? ` Clothes: ${ranks.map(([k, v]) => `${k}: ${s(v)}`).join('; ')}.` : ''}` : '',
-    `${s(bible.era)}, ${s(bible.place)}.`, place ? `Place: ${s(place)}.` : '', !people.length && !s(shot.others) ? 'Nobody is in the picture.' : '', s(shot.light) ? `${s(shot.light)}.` : '', s(extra) ? `Important: ${named(extra)}.` : '', styleOf(shot)].filter(Boolean).join(' ');
+    `${s(bible.era)}, ${s(bible.place)}.`, place ? `Place: ${s(place)}.` : '', STONE.test(`${shot.doing} ${shot.action}`) ? 'Every elephant, lion, god or face in the carving is a lifeless stone sculpture, cut out of the same grey rock as the wall, with chisel marks and stone eyes, not a living animal or person.' : '',
+    !people.length && !s(shot.others) ? (/\bhands?\b|finger/i.test(`${shot.doing} ${shot.action}`) ? 'Only the one hand is seen, no other person, no crowd, the background is empty and out of focus.' : 'The place is completely empty and silent: not one person, no crowd, no workers.') : '', s(shot.light) ? `${s(shot.light)}.` : '', s(extra) ? `Important: ${named(extra)}.` : '', styleOf(shot)].filter(Boolean).join(' ');
 }
 // owner 2026-12-28 (long video): "ज़्यादा दौड़ के left right हिल रहा है वैसा ना हो" → life comes from the people, the camera is calm
 export const CAMERA = 'Camera on a heavy tripod: perfectly steady and calm, no shake, no handheld, no panning, no sideways movement, no fast zoom, at most an extremely slow gentle push forward. ' +
@@ -191,6 +196,7 @@ export const CAMS = {
 export function cineOf(bible, shot) {
   if (shot.host) return `Premium documentary film scene, present day. The old historian at his desk: ${s(shot.doing)}. ${calm(shot.action) || calm(shot.moves)}. He breathes, blinks, his hands move with meaning, the lamp flame flickers, dust floats in the light. Camera: ${CAMS.push}. ` +
     'Warm lamp light, deep shadows, shallow depth of field, 35 mm film look. Sound: quiet room, paper, soft clock. His face, glasses, hair, clothes and the room stay exactly as in the first frame. No music, no speech, no text.';
+  if (NOBODY.test(shot.others || '')) shot = { ...shot, others: '' };
   const people = castOf(bible, shot).map(c => `the ${c.age}-year-old ${c.sex} (${s(c.rank)})`).join(' and ');
   return `${is3d(shot) ? 'Big-budget 3D animated feature film scene' : 'Epic live-action historical feature film scene'}, ${s(bible.era)}, ${s(bible.place)}. ${[people, s(shot.others)].filter(Boolean).join(', ')}: ${s(shot.doing)}. ` +
     `${calm(shot.action) || calm(shot.moves)}. ${shot.line ? 'The person speaks with strong feeling, clear natural lip movement, expressive eyes and hands. ' : ''}` +
@@ -198,7 +204,14 @@ export function cineOf(bible, shot) {
     `Camera: ${CAMS[shot.cam] || CAMS.push}, one single continuous take, smooth and heavy, no shake, no swinging sideways. ${s(shot.light)}, dramatic rim light, volumetric dust and sun rays, shallow depth of field, rich film colours. ` +
     `Sound: ${s(shot.sound) || 'natural sounds of the place'}. ${shot.line ? '' : 'Nobody speaks. '}No music. Faces, clothes, every tool and the place keep exactly their shape and look from the first frame, nobody appears or vanishes, no text.`;
 }
+// the small model melts a hammer that is swung → there the people hold still for a breath and everything around them lives
+export const STRIKE = /hammer|chisel|mallet|\b(axe|sword|spear|bow|strik|swing|hit|carv|fight|tool|dig|pick)/i;
+export function calmMotionOf(bible, shot) {
+  if (shot.host || !STRIKE.test(`${shot.doing} ${shot.action}`)) return motionOf(bible, shot);
+  return motionOf(bible, { ...shot, doing: 'they pause for one breath, the tools rest quietly in their hands', moves: 'chests and shoulders rise and fall with heavy breathing, eyes move and blink, heads turn slowly, cloth and hair move in the wind, dust and light drift, people far behind keep walking' });
+}
 export function motionOf(bible, shot) {
+  if (NOBODY.test(shot.others || '')) shot = { ...shot, others: '' };
   const people = shot.host ? 'the old historian' : castOf(bible, shot).map(c => `the ${c.age}-year-old ${c.sex}`).join(' and ');
   return `${is3d(shot) ? 'High quality 3D animated feature film, sharp stable faces' : 'Real film footage'}${shot.host ? '' : `, ${s(bible.era)}`}. ${[people, s(shot.others)].filter(Boolean).join(', ')}: ${s(shot.doing)}. ${calm(shot.moves) ? calm(shot.moves) + '. ' : ''}` +
     (shot.line ? 'Clear natural lip movement while speaking, expressive face and hands. ' : 'Nobody speaks, mouths closed. ') + 'Slow calm natural movement, real weight, every tool and object keeps its exact shape, faces, clothes and place stay exactly as in the first frame, nobody appears or disappears, no text. ' + CAMERA;
