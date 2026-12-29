@@ -19,7 +19,8 @@ C = glob.glob(D + '/sd/**/sd-cli', recursive=True)[0]; os.chmod(C, 0o755); env =
 W, Ht = 704, 416; took = 0; n = 0
 for j in J:
     if time.time() + max(took * 1.15, 600) > END: print('time is up, the rest next run'); break
-    f = next((n for n in (49, 73, 97, 121) if n / 24 * 1.27 >= float(j['seconds'])), 121); t = time.time()   # the film may slow a clip 1.3x; a = j['out'] + '.avi'; png = j['out'] + '.png'
+    # as long as the shot needs: the film may slow a clip 1.3x
+    f = next((n for n in (49, 73, 97, 121) if n / 24 * 1.27 >= float(j['seconds'])), 121); t = time.time(); a = j['out'] + '.avi'; png = j['out'] + '.png'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', j['image'], '-vf', f'scale={W}:{Ht}:force_original_aspect_ratio=increase,crop={W}:{Ht}', png], check=True)
     r = subprocess.run([C, '-M', 'vid_gen', '--diffusion-model', D + '/wan.gguf', '--t5xxl', D + '/t5.gguf', '--vae', D + '/vae.safetensors', '--tae', D + '/tiny.safetensors', '-i', png, '-p', j['prompt'], '--cfg-scale', '1',
         '--steps', '4', '--sampling-method', 'euler', '--flow-shift', '5', '-W', str(W), '-H', str(Ht), '--video-frames', str(f), '--fps', '24', '--diffusion-fa', '--mmap', '-t', str(os.cpu_count()), '-s', str(j.get('seed', 7)), '-o', a], env=env, capture_output=True, text=True, timeout=5400)

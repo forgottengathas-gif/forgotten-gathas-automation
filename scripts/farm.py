@@ -12,8 +12,10 @@ if k == 0:
     key = next((l.split('=', 1)[1].strip() for l in txt.replace('\r', '').split('\n') if l.startswith('AGNES_API_KEY=')), '')
     if not key: print('no key for the film queue'); sys.exit(0)
     env['AGNES_API_KEY'] = key; cmd = ['scripts/agnes_clips.py', 'jobs.json', minutes, str(F['seed'])]
-else: cmd = ['scripts/cpu_clips.py', 'jobs.json', minutes, '99']
+else: cmd = ['scripts/cpu_clips.py', 'jobs.json', minutes, sys.argv[4] if len(sys.argv) > 4 else '99']
 print('exit', subprocess.run([sys.executable, *cmd], env=env).returncode)
 for f in os.listdir(out):      # half-made files stay here
     if not f.endswith('.mp4') or f.endswith('.part.mp4'):
         p = os.path.join(out, f); os.path.isfile(p) and os.remove(p)
+made = [f for f in os.listdir(out) if f.endswith('.mp4')]; print(len(made), 'of', len(jobs), 'clips')
+if k and jobs and not made: sys.exit('this machine made nothing')     # must be seen at once, not after hours (2026-12-29)
