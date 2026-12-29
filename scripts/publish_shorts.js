@@ -38,7 +38,9 @@ const tmp = path.join(ROOT, 'runs', '_shorts'); fs.mkdirSync(tmp, { recursive: t
 const metaF = mine.find(f => f.appProperties.kind === 'shorts.json');
 await download(metaF.id, path.join(tmp, 'shorts.json'));
 const shorts = JSON.parse(fs.readFileSync(path.join(tmp, 'shorts.json'), 'utf8'));
-const f = mine.filter(x => isShort(x) && !x.appProperties.postedShort).sort((a, b) => a.appProperties.kind.localeCompare(b.appProperties.kind))[0];
+const f = mine.filter(x => isShort(x) && !x.appProperties.postedShort)
+  // a Short that is already on YouTube and only waits for a platform whose login is dead never blocks the next Short (2026-12-29)
+  .sort((a, b) => (a.appProperties.ytShort ? 1 : 0) - (b.appProperties.ytShort ? 1 : 0) || a.appProperties.kind.localeCompare(b.appProperties.kind))[0];
 const m = shorts.find(x => x.file === f.appProperties.kind) || { title: 'आगे क्या हुआ? पूरी गाथा देखिए', hook: '' };
 const local = path.join(tmp, f.appProperties.kind);
 await download(f.id, local);
