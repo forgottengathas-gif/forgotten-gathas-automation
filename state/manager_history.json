@@ -58,5 +58,15 @@
     "recentLong": 61,
     "recentShort": 28,
     "opening": 0.48
+  },
+  {
+    "day": "2027-01-02",
+    "subs": 25,
+    "total": 11280,
+    "medLong": 70,
+    "medShort": 23,
+    "recentLong": 9,
+    "recentShort": 28,
+    "opening": 0.48
   }
 ]

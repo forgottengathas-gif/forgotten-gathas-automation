@@ -1,24 +1,24 @@
 {
-  "at": "2026-12-29T17:01:37.181Z",
-  "medViewsPerDay": 3.15,
+  "at": "2027-01-02T18:46:47.267Z",
+  "medViewsPerDay": 2.47,
   "summary": [
-    "Prioritize tactical battles, defense strategies, and specific forgotten rulers over generic freedom struggle topics or broad architectural summaries.",
-    "Choose historical events with high personal stakes, clear defiance, or military clashes rather than multi-decade overview topics.",
-    "Focus on conflict-driven narratives (e.g., naval revolts, battle tactics) where clear human decisions drive the outcome."
+    "Choose topics focused on high-stakes face-offs between clear adversaries (e.g., Rani Durgavati vs Mughals, Porus vs Alexander) rather than administrative or architectural overviews.",
+    "Pick moments of tactical betrayal, high-risk defiance, or existential struggle over broad timelines or abstract rebellions.",
+    "Ensure the central character faces an immediate physical conflict or moral breaking point rather than textbook retrospectives."
   ],
   "title": [
-    "Lead the title with the specific human conflict, emotional trigger, or tactical act rather than the textbook topic name.",
-    "Keep titles under 80 characters and avoid broad educational tags like 'इतिहास' or standard historical labels.",
-    "Highlight exact physical actions or specific catalysts (e.g., revolts over food, stone-carved reservoirs) in the first 4 words."
+    "Lead with the human confrontation or dilemma before mentioning dates, locations, or names.",
+    "Use a specific question framing the clash (e.g., 'कैसे रोका?', 'क्यों जलाई गई?') instead of generic commemorative statements.",
+    "Keep thumbnail words strictly under 4 words, focusing entirely on the conflict or tension."
   ],
   "hook": [
-    "Drop the opening context/preamble and start narration directly inside the crisis or physical tension of the opening scene.",
-    "Establish the main human dilemma or immediate life-and-death threat within the first 15 seconds to curb opening drop-offs.",
-    "Avoid background setup chapters; present the main character's pivotal action immediately before giving historical context."
+    "Open instantly on the visceral moment of confrontation or crisis, cutting out all introductory channel greetings.",
+    "Introduce the opposing forces and the direct stakes within the first 10 seconds of narration.",
+    "State the central unsolved question or dramatic conflict before reaching 25 seconds."
   ],
   "shorts": [
-    "Base Shorts strictly on high-intensity military standoffs, specific tactical defiance, or surprising historical feats.",
-    "Title Shorts with direct numbers or immediate dramatic actions (e.g., tank standoffs, direct stand against commanders).",
-    "Keep Short narration focused on one single localized event rather than condensing an entire long video summary."
+    "Select a single high-pressure turning point or defiant act (e.g., facing tanks, breaking sacred thread) rather than background setup.",
+    "Title Shorts around a direct human decision under pressure, starting with the person or action.",
+    "Avoid passive archive labels, file references, or dates without an immediate action hook in the first line."
   ]
 }
