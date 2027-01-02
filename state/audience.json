@@ -1,53 +1,54 @@
 {
-  "at": "2026-12-16T08:31:51.385Z",
+  "at": "2027-01-02T18:30:19.693Z",
   "channels": [
-    "Itihaas Ki Kahani 100",
-    "Aakash Tatawat",
-    "DARK DISOM",
-    "Gyanwood",
-    "AG FACT            "
+    "The India Story",
+    "Documentary Empire",
+    "𝗨𝗻𝗸𝗻𝗼𝘄𝗻 𝗜𝘁𝗶𝗵𝗮𝗮𝘀",
+    "Civilization Stories",
+    "Flashback Frenzy"
   ],
   "wants": [
     {
-      "topic": "Everyday historical survival & lifestyle (e.g., how people survived extreme winters 100-200 years ago, historical purchasing power)",
-      "evidence": "Itihaas Ki Kahani 100's '1920 की सर्दी' (vsNormal 23757.33) and Aakash Tatawat's '1826 की सर्दी' (vsNormal 172.63)",
+      "topic": "Ancient Indian intellectual and civilizational glory (lost universities, excavations, and golden age infrastructure)",
+      "evidence": "Civilization Stories' Nalanda University documentary exploded with 4.87M views (3,274x normal) and Harappan Civilization hit 1.12M views (588x normal).",
       "strength": 10
     },
     {
-      "topic": "Untold tribal freedom fighters & indigenous revolutions (Birsa Munda, Sidho-Kanho, Santhal rebellion)",
-      "evidence": "DARK DISOM's Birsa Munda documentary (vsNormal 990.35) and Sidho-Kanho Murmu story (vsNormal 418.29)",
+      "topic": "Micro-history and daily life of ordinary Indians in past eras (how ancestors survived, traded, and lived 100+ years ago)",
+      "evidence": "Unknown Itihaas' video on how people survived harsh 1926 winters without quilts reached 5.68M views (156k views/day), and The India Story's pre-currency economy video did 43x normal.",
       "strength": 9
     },
     {
-      "topic": "Rise and sudden collapse of ancient Indian civilizations and lost cities (Harappa / Indus Valley)",
-      "evidence": "Itihaas Ki Kahani 100's Indus Valley Civilization documentary (vsNormal 622.98)",
+      "topic": "Historical engineering and architectural enigmas (ancient construction feats without modern machinery)",
+      "evidence": "Unknown Itihaas' Howrah Bridge construction without nuts and bolts reached 1.74M views in 11 days (3.7x normal); Documentary Empire's pyramid-river alignment hit 98x normal.",
       "strength": 9
     },
     {
-      "topic": "Archaeological and historical proof behind Indian epics and sacred ancient places",
-      "evidence": "Gyanwood's 'क्या महाभारत सच में हुई थी?' (vsNormal 4.49) and Badrinath history documentary (vsNormal 4.95)",
+      "topic": "Archaeological mysteries and unopened ancient tombs/megacities",
+      "evidence": "Documentary Empire's Qin Shi Huang tomb mystery hit 20x normal; LiDAR megacity scans around Angkor Wat beat normal by 7.4x.",
       "strength": 8
     },
     {
-      "topic": "Ancient gold treasures, lost cities, and origin of precious historical metals",
-      "evidence": "AG FACT's Tutankhamun treasure (vsNormal 121.88) and 10000-year-old gold city (vsNormal 31.66)",
+      "topic": "Definitive, single-sitting military conquest epics (high-stakes battles of world conquerors connected to India)",
+      "evidence": "Flashback Frenzy's Alexander the Great conquest documentary crossed 2.16M views (2x normal).",
       "strength": 7
     }
   ],
   "gaps": [
-    "Detailed everyday life history of common Indians during past centuries (clothing, survival, food costs) is rarely covered compared to king/war documentaries.",
-    "Comprehensive docu-dramas on non-mainstream regional Indian freedom fighters and tribal leaders outside standard school textbooks.",
-    "Evidence-based historical analysis of ancient Indian architectural mysteries without leaning purely into mythology or Clickbait."
+    "Ground-level engineering and logistical breakdowns of ancient Indian temples and monuments (audiences want to know the exact techniques, not just mythological stories).",
+    "Everyday micro-history under the British Raj and ancient dynasties (how common people ate, traveled, lit homes, or dealt with weather/illness before modern technology).",
+    "Modern satellite/LiDAR archaeological discoveries specifically focused on lost Indian rivers (like the Saraswati) and submerged coastal ruins (like Dwarka)."
   ],
   "saturated": [
-    "Foreign history documentaries (e.g., Great Wall of China, Ancient China history) - consistently underperform with vsNormal < 0.2.",
-    "Generic food commodity histories (e.g., History of Potato, History of Shilajit) - low engagement (vsNormal < 0.25).",
-    "Repeated general stories of Partition without fresh untold perspectives or regional human interest hooks."
+    "Generic, textbook-style chronology overviews of the Maurya Empire (e.g., Flashback Frenzy underperformed at 0.49x normal without a sharp angle).",
+    "Isolated, obscure rebel/outlaw biographies without cultural or engineering relatability (e.g., Cheetu Pindari fell to 0.04x normal).",
+    "Abstract intellectual biographies and philosophical summaries detached from dramatic narrative arcs (e.g., Plato/Karl Marx style profiles).",
+    "Multi-part fragmented series without strong immediate resolution (e.g., Pompeii Part 2 and Part 3 collapsing below 0.25x normal)."
   ],
   "title_patterns": [
-    "[Year] की [Season] में लोग [Basic Necessity] के बिना कैसे रहते थे? / [Year] में [Amount] में कितना सामान आता था?",
-    "[Hero Name]: The Untold Story of [Rebellion/Battle] | Full Documentary",
-    "[Ancient Civilization/Empire] इतनी उन्नत थी फिर कैसे खत्म हो गई? | Complete History Of [Subject]",
-    "क्या [Epic/Event] सच में हुई थी? ऐतिहासिक सबूत और रिसर्च | Documentary"
+    "[Time Period/Year] में [Everyday Problem] बिना [Modern Item] कैसे होता था? | [Curiosity Hook] (e.g., '1926 की कड़ाके की ठंड में बिना रजाई कैसे कटती थीं रातें?')",
+    "बिना [Key Modern Tool/Component] के कैसे बनाया गया [Iconic Ancient Monument]? | [Mystery Hook] (e.g., 'बिना नट-बोल्ट के कैसे बनाया गया इतना विशाल हावड़ा ब्रिज?')",
+    "आख़िर क्या है [Civilization/Lost Wonder] का पूरा इतिहास? | Full Documentary",
+    "Jab Bharat Mein [Modern Concept/Resource] Nahi Tha | [Civilization's Reality]"
   ]
 }
